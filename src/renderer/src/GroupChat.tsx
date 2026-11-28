@@ -66,8 +66,10 @@ export function GroupChat({username,bets,date,preview=false}:{username:string;be
  },[open])
  useEffect(()=>{
   if(preview)return
-  let stopped=false,timer:ReturnType<typeof setTimeout>
+  let stopped=false,polling=false,timer:ReturnType<typeof setTimeout>
   async function poll(){
+   if(stopped||polling||document.visibilityState!=='visible')return
+   polling=true
    try{
     const data=await request(open?{after:cursor.current}:{head:true})
     if(stopped)return
@@ -88,10 +90,16 @@ export function GroupChat({username,bets,date,preview=false}:{username:string;be
     setLatest(lastIncoming.current)
     setError('')
    }catch(e){if(!stopped)setError(String(e instanceof Error?e.message:e))}
-   if(!stopped)timer=setTimeout(poll,open?5000:30000)
+   finally{
+    polling=false
+    if(!stopped&&document.visibilityState==='visible')timer=setTimeout(poll,open?5000:30000)
+   }
   }
+  const resume=()=>{if(document.visibilityState==='visible'){clearTimeout(timer);void poll()}}
+  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('focus',resume)
   void poll()
-  return ()=>{stopped=true;clearTimeout(timer)}
+  return ()=>{stopped=true;clearTimeout(timer);document.removeEventListener('visibilitychange',resume);window.removeEventListener('focus',resume)}
  },[open,refresh,username,preview])
  function markRead(){
   if(!open||!document.hasFocus()||!follow.current||!messages.length)return
