@@ -33,7 +33,15 @@ async function downloadResearch(base: string) {
   cursor = next ?? ''
  } while (cursor)
 
- const merged = new Map(readResearchHistory().map(row => [row.id, row]))
+ const incomingIds = new Set(incoming.map(row => row.id))
+ const refreshedDates = new Set(incoming.map(row => row.date))
+ const priorRows = readResearchHistory().filter(row => {
+  const isCloudSnapshot = row.source?.startsWith('DAILY_FACEOFF_COLLECTOR')
+  const wasReplaced = isCloudSnapshot && row.result === 'UNVERIFIED'
+   && refreshedDates.has(row.date) && !incomingIds.has(row.id)
+  return !wasReplaced
+ })
+ const merged = new Map(priorRows.map(row => [row.id, row]))
  for (const row of incoming) merged.set(row.id, {...row, odds: merged.get(row.id)?.odds ?? row.odds})
  localStorage.setItem(STORE, JSON.stringify([...merged.values()]))
  localStorage.setItem(SYNC_TIME, new Date().toISOString())
