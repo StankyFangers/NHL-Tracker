@@ -1454,3 +1454,12 @@ html,body,#root,.app,main{scrollbar-width:thin;scrollbar-color:#3e7898 #0a1118}
 .betsTop .dailyUnitsSummary .dailyUnitsProfit > span { color: var(--daily-pnl); }
 .dailyUnitsSummary .dailyUnitsCash { font-size: 16px; font-weight: 800; }
 .dailyUnitsSummary .dailyUnitsNet { font-size: 11px; font-weight: 650; white-space: nowrap; }
+
+.betsTop .dailyUnitsSummary button.dailyUnitsCard { text-align: start; cursor: pointer; min-width: 0; }
+.betsTop .dailyUnitsSummary button.dailyUnitsCard:hover { background: #203546; }
+.betsTop .dailyUnitsSummary button.dailyUnitsCard[aria-pressed="true"] {
+ outline: 1px solid #90b9da;
+ outline-offset: -2px;
+ background: #203546;
+}
+.betsTop .dailyUnitsSummary button.dailyUnitsCard:focus-visible { outline: 2px solid #b6dcff; outline-offset: 1px; }
