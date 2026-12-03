@@ -1,7 +1,11 @@
 import {useMemo} from 'react'
 import type {Bet} from './App'
 
-const labels = ['Combos', 'Goals', 'Assists', 'Other'] as const
+const categoryOrder = ['COMBOS', 'GOALS', 'ASSISTS', 'MONEYLINE', 'SPREAD', 'OTHER']
+
+function categoryLabel(category: string) {
+ return category.toLowerCase().replace(/\b[a-z]/g, letter => letter.toUpperCase())
+}
 const units = new Intl.NumberFormat(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})
 const money = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', signDisplay: 'exceptZero'})
 
@@ -15,32 +19,42 @@ type Props = {
 
 export function DailyUnitsSummary({bets, date, netOf}: Props) {
  const dayBets = useMemo(() => bets.filter(bet => bet.date === date), [bets, date])
- const sums = useMemo(() => {
-  const empty = () => ({stake: 0, dollars: 0, netUnits: 0, count: 0})
-  const totals = {Total: empty(), Combos: empty(), Goals: empty(), Assists: empty(), Other: empty()}
+ const cards = useMemo(() => {
+  const empty = () => ({stake: 0, dollars: 0, netUnits: 0})
+  const slate = empty()
+  const categories = new Map<string, ReturnType<typeof empty>>()
   for (const bet of dayBets) {
    if (bet.status === 'VOID' || !Number.isFinite(bet.units)) continue
-   const category = (bet.category || 'COMBOS').trim().toUpperCase()
-   const bucket = category === 'COMBOS' ? 'Combos' : category === 'GOALS' ? 'Goals' : category === 'ASSISTS' ? 'Assists' : 'Other'
+   const category = bet.category?.trim().toUpperCase() || 'COMBOS'
+   const bucket = categories.get(category) ?? empty()
+   categories.set(category, bucket)
    const settled = bet.status === 'WON' || bet.status === 'LOST'
    const net = settled ? netOf(bet) : 0
-   for (const total of [totals.Total, totals[bucket]]) {
-    total.count++
+   for (const total of [slate, bucket]) {
     total.stake += bet.units
     total.dollars += net
     total.netUnits += bet.unitSize > 0 ? net / bet.unitSize : 0
    }
   }
-  return totals
+  const rank = (category: string) => {
+   const index = categoryOrder.indexOf(category)
+   return index < 0 ? categoryOrder.length : index
+  }
+  const ordered = [...categories].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+  return [
+   {key: 'slate', label: 'Total Units Bet', isTotal: true, ...slate},
+   ...ordered.map(([category, totals]) => ({
+    key: 'category:' + category, label: categoryLabel(category), isTotal: false, ...totals
+   }))
+  ]
  }, [dayBets, netOf])
 
  return <div className="dailyUnitsSummary" role="group" aria-label={'Slate wager breakdown for ' + date}>
-  {(['Total', ...labels] as const).filter(label => label === 'Total' || sums[label].count > 0).map(label => {
-   const {stake, dollars, netUnits} = sums[label]
+  {cards.map(({key, label, isTotal, stake, dollars, netUnits}) => {
    const tone = dollars >= 0.005 ? 'positive' : dollars <= -0.005 ? 'negative' : 'neutral'
-   return <div key={label} className={label === 'Total' ? 'dailyUnitsCard isTotal' : 'dailyUnitsCard'} data-pnl={tone}>
+   return <div key={key} className={isTotal ? 'dailyUnitsCard isTotal' : 'dailyUnitsCard'} data-pnl={tone}>
     <div className="dailyUnitsLabel">
-     <span>{label === 'Total' ? 'Total Units Bet' : label}</span>
+     <span>{label}</span>
      <span className="dailyUnitsStake">{units.format(stake)}u</span>
     </div>
     <div className="dailyUnitsProfit" aria-label="Settled P/L">
