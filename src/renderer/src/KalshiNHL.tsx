@@ -144,7 +144,7 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
   <button style={button} disabled={busy||!canSave} onClick={sync}>{busy?'↻ Syncing Today’s Kalshi Bets…':'↻ Sync Today’s Kalshi Bets'}</button>
   {busy&&<button style={{...button,background:'#6a3441',marginLeft:10}} onClick={cancelKalshiJob}>Cancel Running Sync</button>}
   {msg&&<p role="status" style={{color:'#b8d4e1',margin:'8px auto',maxWidth:1000}}>{msg}</p>}
-  {skipDetails.length>0&&<details style={{...wrapper,textAlign:'left',marginTop:8}} open={!preview}>
+  {skipDetails.length>0&&<details style={{...wrapper,textAlign:'left',marginTop:8}}>
    <summary style={{cursor:'pointer',fontWeight:700}}>Kalshi sync diagnostics · {skipDetails.length} skipped item{skipDetails.length===1?'':'s'}</summary>
    <p style={{fontSize:12,color:'#a9c7d3'}}>These are the reasons returned by the importer. No skipped bet was automatically added.</p>
    <div style={{maxHeight:260,overflowY:'auto'}}>
