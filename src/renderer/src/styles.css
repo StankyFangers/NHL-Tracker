@@ -1402,17 +1402,55 @@ html,body,#root,.app,main{scrollbar-width:thin;scrollbar-color:#3e7898 #0a1118}
 
 .comboNameStatus .comboPlacedMark{font-size:11px;font-weight:700;color:#75e9bd;letter-spacing:normal;text-transform:none}
 
-.betsTop .dailyUnitsHeader{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.dailyUnitsHeader .dailyUnitsSummary{display:flex;flex:1 1 200px;flex-wrap:wrap;align-items:baseline;gap:3px 9px;font-size:13px;letter-spacing:normal;font-variant-numeric:tabular-nums}
-.dailyUnitsHeader .dailyUnitsSummary>strong,.dailyUnitsHeader .dailyUnitsSummary>span{font-size:inherit;white-space:nowrap}
-.dailyUnitsHeader .addBetButton{margin-left:auto}
 
-.betsTop .dailyUnitsHeader{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
-.betsTop .dailyUnitsHeader .dailyUnitsSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));align-items:stretch;gap:6px;min-width:0}
-.dailyUnitsSummary .dailyUnitsCard{display:grid;align-content:start;gap:4px;padding:7px 8px;border:1px solid var(--section-accent,#34516a);border-radius:6px;background:#101e2a;color:#edf5fb;line-height:1.2}
-.dailyUnitsSummary .dailyUnitsCard.isTotal{background:#162a39}
-.dailyUnitsSummary .dailyUnitsLabel{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 6px;color:#c4d5e2;font-size:11px}
-.dailyUnitsSummary .dailyUnitsProfit{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;font-size:13px}
-.dailyUnitsProfit small{color:#aec1d1;font-size:11px}
-.dailyUnitsSummary .dailyUnitsProfit .good{color:#64e4a7}
-.dailyUnitsSummary .dailyUnitsProfit .bad{color:#ff8292}
+/* Daily stake and settled profit cards */
+.betsTop .dailyUnitsHeader {
+ display: grid;
+ grid-template-columns: minmax(0, 1fr) auto;
+ align-items: start;
+ gap: 8px;
+}
+.dailyUnitsHeader .addBetButton { margin-left: auto; }
+.betsTop .dailyUnitsHeader .dailyUnitsSummary {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+ gap: 7px;
+ min-width: 0;
+ letter-spacing: normal;
+ font-variant-numeric: tabular-nums;
+}
+.dailyUnitsSummary .dailyUnitsCard {
+ --daily-pnl: #c8d7e3;
+ display: grid;
+ align-content: start;
+ gap: 6px;
+ padding: 8px 9px;
+ border: 1px solid #344c5e;
+ border-inline-start: 3px solid var(--daily-pnl);
+ border-radius: 7px;
+ background: #111e29;
+ line-height: 1.15;
+}
+.dailyUnitsSummary .dailyUnitsCard.isTotal { background: #182b3a; }
+.dailyUnitsSummary .dailyUnitsCard[data-pnl="positive"] { --daily-pnl: #65e6a7; }
+.dailyUnitsSummary .dailyUnitsCard[data-pnl="negative"] { --daily-pnl: #ff8193; }
+.dailyUnitsSummary .dailyUnitsLabel {
+ display: flex;
+ flex-wrap: wrap;
+ justify-content: space-between;
+ align-items: baseline;
+ gap: 3px 6px;
+ font-size: 11px;
+ font-weight: 650;
+}
+.betsTop .dailyUnitsSummary .dailyUnitsLabel > span { color: #c5d6e3; }
+.betsTop .dailyUnitsSummary .dailyUnitsLabel > .dailyUnitsStake { color: #eff7ff; }
+.dailyUnitsSummary .dailyUnitsProfit {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: baseline;
+ gap: 2px 5px;
+}
+.betsTop .dailyUnitsSummary .dailyUnitsProfit > span { color: var(--daily-pnl); }
+.dailyUnitsSummary .dailyUnitsCash { font-size: 16px; font-weight: 800; }
+.dailyUnitsSummary .dailyUnitsNet { font-size: 11px; font-weight: 650; white-space: nowrap; }
