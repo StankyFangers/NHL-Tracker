@@ -1,1 +1,49 @@
-aW1wb3J0IHt1c2VFZmZlY3QsIHVzZU1lbW8sIHVzZVN0YXRlfSBmcm9tICdyZWFjdCcKaW1wb3J0IHR5cGUge0JldH0gZnJvbSAnLi9BcHAnCmltcG9ydCB7YW5hbHl6ZVByb2ZpbGV9IGZyb20gJy4vY29tYm9SZXNlYXJjaE1vZGVsJwppbXBvcnQge2FjY291bnRXYWdlclByaWNlc30gZnJvbSAnLi9jb21ib1Jlc2VhcmNoUHJpY2VzJwppbXBvcnQge3JlYWRSZXNlYXJjaEhpc3RvcnksIFJFU0VBUkNIX1VQREFURUR9IGZyb20gJy4vY29tYm9SZXNlYXJjaFN5bmMnCmltcG9ydCB7c2F2ZWRSZXNlYXJjaFByb2ZpbGUsIFBST0ZJTEVfQ0hBTkdFRH0gZnJvbSAnLi9TdHJhdGVneVJlZmVyZW5jZScKCmNvbnN0IGxhYmVscyA9IFsnQ29tYm9zJywgJ0dvYWxzJywgJ0Fzc2lzdHMnLCAnT3RoZXInXSBhcyBjb25zdApjb25zdCB1bml0cyA9IG5ldyBJbnRsLk51bWJlckZvcm1hdCh1bmRlZmluZWQsIHttaW5pbXVtRnJhY3Rpb25EaWdpdHM6IDIsIG1heGltdW1GcmFjdGlvbkRpZ2l0czogMn0pCmNvbnN0IG1vbmV5ID0gbmV3IEludGwuTnVtYmVyRm9ybWF0KCdlbi1VUycsIHtzdHlsZTogJ2N1cnJlbmN5JywgY3VycmVuY3k6ICdVU0QnLCBzaWduRGlzcGxheTogJ2V4Y2VwdFplcm8nfSkKCmZ1bmN0aW9uIHByb2ZpdChkb2xsYXJzOiBudW1iZXIsIG5ldFVuaXRzOiBudW1iZXIpIHsKIHJldHVybiBtb25leS5mb3JtYXQoZG9sbGFycykgKyAnICgnICsgKG5ldFVuaXRzID4gMCA/ICcrJyA6ICcnKSArIHVuaXRzLmZvcm1hdChuZXRVbml0cykgKyAndSknCn0KCnR5cGUgUHJvcHMgPSB7CiBiZXRzOiBCZXRbXQogZGF0ZTogc3RyaW5nCiBhY2NvdW50S2V5OiBzdHJpbmcKIHVuaXRTaXplOiBudW1iZXIKIG5ldE9mOiAoYmV0OiBCZXQpID0+IG51bWJlcgogcHJpY2VPZjogKGJldDogQmV0KSA9PiBudW1iZXIgfCB1bmRlZmluZWQKfQoKZXhwb3J0IGZ1bmN0aW9uIERhaWx5VW5pdHNTdW1tYXJ5KHtiZXRzLCBkYXRlLCBhY2NvdW50S2V5LCB1bml0U2l6ZSwgbmV0T2YsIHByaWNlT2Z9OiBQcm9wcykgewogY29uc3QgW3Jlc2VhcmNoLCBzZXRSZXNlYXJjaF0gPSB1c2VTdGF0ZShyZWFkUmVzZWFyY2hIaXN0b3J5KQogY29uc3QgW3Byb2ZpbGUsIHNldFByb2ZpbGVdID0gdXNlU3RhdGUoKCkgPT4gc2F2ZWRSZXNlYXJjaFByb2ZpbGUoYWNjb3VudEtleSkpCiB1c2VFZmZlY3QoKCkgPT4gewogIGNvbnN0IHJlZnJlc2hSZXNlYXJjaCA9ICgpID0+IHNldFJlc2VhcmNoKHJlYWRSZXNlYXJjaEhpc3RvcnkoKSkKICBjb25zdCByZWZyZXNoUHJvZmlsZSA9ICgpID0+IHNldFByb2ZpbGUoc2F2ZWRSZXNlYXJjaFByb2ZpbGUoYWNjb3VudEtleSkpCiAgcmVmcmVzaFJlc2VhcmNoKCkKICByZWZyZXNoUHJvZmlsZSgpCiAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoUkVTRUFSQ0hfVVBEQVRFRCwgcmVmcmVzaFJlc2VhcmNoKQogIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKFBST0ZJTEVfQ0hBTkdFRCwgcmVmcmVzaFByb2ZpbGUpCiAgcmV0dXJuICgpID0+IHsKICAgd2luZG93LnJlbW92ZUV2ZW50TGlzdGVuZXIoUkVTRUFSQ0hfVVBEQVRFRCwgcmVmcmVzaFJlc2VhcmNoKQogICB3aW5kb3cucmVtb3ZlRXZlbnRMaXN0ZW5lcihQUk9GSUxFX0NIQU5HRUQsIHJlZnJlc2hQcm9maWxlKQogIH0KIH0sIFthY2NvdW50S2V5XSkKCiBjb25zdCBkYXlCZXRzID0gdXNlTWVtbygoKSA9PiBiZXRzLmZpbHRlcihiZXQgPT4gYmV0LmRhdGUgPT09IGRhdGUpLCBbYmV0cywgZGF0ZV0pCiBjb25zdCByZXBsYXkgPSB1c2VNZW1vKCgpID0+IHsKICBjb25zdCByb3dzID0gcmVzZWFyY2guZmlsdGVyKHJvdyA9PiByb3cuZGF0ZSA9PT0gZGF0ZSkKICByZXR1cm4gYW5hbHl6ZVByb2ZpbGUoYWNjb3VudFdhZ2VyUHJpY2VzKHJvd3MsIGRheUJldHMsIHByaWNlT2YpLnJvd3MsIHByb2ZpbGUpCiB9LCBbcmVzZWFyY2gsIGRheUJldHMsIHByaWNlT2YsIHByb2ZpbGUsIGRhdGVdKQogY29uc3Qgc3VtcyA9IHVzZU1lbW8oKCkgPT4gewogIGNvbnN0IGVtcHR5ID0gKCkgPT4gKHtzdGFrZTogMCwgZG9sbGFyczogMCwgbmV0VW5pdHM6IDAsIGNvdW50OiAwfSkKICBjb25zdCB0b3RhbHMgPSB7VG90YWw6IGVtcHR5KCksIENvbWJvczogZW1wdHkoKSwgR29hbHM6IGVtcHR5KCksIEFzc2lzdHM6IGVtcHR5KCksIE90aGVyOiBlbXB0eSgpfQogIGZvciAoY29uc3QgYmV0IG9mIGRheUJldHMpIHsKICAgaWYgKGJldC5zdGF0dXMgPT09ICdWT0lEJyB8fCAhTnVtYmVyLmlzRmluaXRlKGJldC51bml0cykpIGNvbnRpbnVlCiAgIGNvbnN0IGNhdGVnb3J5ID0gKGJldC5jYXRlZ29yeSB8fCAnQ09NQk9TJykudHJpbSgpLnRvVXBwZXJDYXNlKCkKICAgY29uc3QgYnVja2V0ID0gY2F0ZWdvcnkgPT09ICdDT01CT1MnID8gJ0NvbWJvcycgOiBjYXRlZ29yeSA9PT0gJ0dPQUxTJyA/ICdHb2FscycgOiBjYXRlZ29yeSA9PT0gJ0FTU0lTVFMnID8gJ0Fzc2lzdHMnIDogJ090aGVyJwogICBjb25zdCBzZXR0bGVkID0gYmV0LnN0YXR1cyA9PT0gJ1dPTicgfHwgYmV0LnN0YXR1cyA9PT0gJ0xPU1QnCiAgIGNvbnN0IG5ldCA9IHNldHRsZWQgPyBuZXRPZihiZXQpIDogMAogICBmb3IgKGNvbnN0IHRvdGFsIG9mIFt0b3RhbHMuVG90YWwsIHRvdGFsc1tidWNrZXRdXSkgewogICAgdG90YWwuY291bnQrKwogICAgdG90YWwuc3Rha2UgKz0gYmV0LnVuaXRzCiAgICB0b3RhbC5kb2xsYXJzICs9IG5ldAogICAgdG90YWwubmV0VW5pdHMgKz0gYmV0LnVuaXRTaXplID4gMCA/IG5ldCAvIGJldC51bml0U2l6ZSA6IDAKICAgfQogIH0KICByZXR1cm4gdG90YWxzCiB9LCBbZGF5QmV0cywgbmV0T2ZdKQoKIHJldHVybiA8ZGl2IHJvbGU9Imdyb3VwIiBhcmlhLWxhYmVsPXsnU2xhdGUgd2FnZXIgYnJlYWtkb3duIGZvciAnICsgZGF0ZX0KICBzdHlsZT17e2Rpc3BsYXk6ICdmbGV4JywgZmxleFdyYXA6ICd3cmFwJywgZ2FwOiAnOHB4IDE4cHgnLCBmbGV4OiAnMSAxIGF1dG8nLCBtaW5XaWR0aDogMH19PgogIHsoWydUb3RhbCcsIC4uLmxhYmVsc10gYXMgY29uc3QpLmZpbHRlcihsYWJlbCA9PiBsYWJlbCA9PT0gJ1RvdGFsJyB8fCBzdW1zW2xhYmVsXS5jb3VudCA+IDApLm1hcChsYWJlbCA9PiB7CiAgIGNvbnN0IHtzdGFrZSwgZG9sbGFycywgbmV0VW5pdHN9ID0gc3Vtc1tsYWJlbF0KICAgcmV0dXJuIDxkaXYga2V5PXtsYWJlbH0gc3R5bGU9e3tkaXNwbGF5OiAnZ3JpZCcsIGdhcDogMywgd2hpdGVTcGFjZTogJ25vd3JhcCd9fT4KICAgIDxzdHJvbmc+e2xhYmVsID09PSAnVG90YWwnID8gJ1RvdGFsIFVuaXRzIEJldCcgOiBsYWJlbH06IHt1bml0cy5mb3JtYXQoc3Rha2UpfXU8L3N0cm9uZz4KICAgIDxzcGFuPlNldHRsZWQgUC9MOiA8YiBjbGFzc05hbWU9e2RvbGxhcnMgPiAwID8gJ2dvb2QnIDogZG9sbGFycyA8IDAgPyAnYmFkJyA6ICcnfT57cHJvZml0KGRvbGxhcnMsIG5ldFVuaXRzKX08L2I+PC9zcGFuPgogICAge2xhYmVsID09PSAnQ29tYm9zJyAmJiByZXBsYXkucGxhY2VkID4gMCAmJiA8c21hbGwgdGl0bGU9e3JlcGxheS5wbGFjZWQgKyAnIHByaWNlZCBhbmQgZ3JhZGVkIHN0cmF0ZWd5IGJldHMnfT4KICAgICB7cHJvZmlsZX11IHJlcGxheToge3Byb2ZpdChyZXBsYXkubmV0ICogdW5pdFNpemUsIHJlcGxheS5uZXQpfQogICAgPC9zbWFsbD59CiAgIDwvZGl2PgogIH0pfQogPC9kaXY+Cn0K
+import {useMemo} from 'react'
+import type {Bet} from './App'
+
+const labels = ['Combos', 'Goals', 'Assists', 'Other'] as const
+const units = new Intl.NumberFormat(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})
+const money = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD', signDisplay: 'exceptZero'})
+
+function profit(dollars: number, netUnits: number) {
+ return money.format(dollars) + ' (' + (netUnits > 0 ? '+' : '') + units.format(netUnits) + 'u)'
+}
+
+type Props = {
+ bets: Bet[]
+ date: string
+ netOf: (bet: Bet) => number
+}
+
+export function DailyUnitsSummary({bets, date, netOf}: Props) {
+ const dayBets = useMemo(() => bets.filter(bet => bet.date === date), [bets, date])
+ const sums = useMemo(() => {
+  const empty = () => ({stake: 0, dollars: 0, netUnits: 0, count: 0})
+  const totals = {Total: empty(), Combos: empty(), Goals: empty(), Assists: empty(), Other: empty()}
+  for (const bet of dayBets) {
+   if (bet.status === 'VOID' || !Number.isFinite(bet.units)) continue
+   const category = (bet.category || 'COMBOS').trim().toUpperCase()
+   const bucket = category === 'COMBOS' ? 'Combos' : category === 'GOALS' ? 'Goals' : category === 'ASSISTS' ? 'Assists' : 'Other'
+   const settled = bet.status === 'WON' || bet.status === 'LOST'
+   const net = settled ? netOf(bet) : 0
+   for (const total of [totals.Total, totals[bucket]]) {
+    total.count++
+    total.stake += bet.units
+    total.dollars += net
+    total.netUnits += bet.unitSize > 0 ? net / bet.unitSize : 0
+   }
+  }
+  return totals
+ }, [dayBets, netOf])
+
+ return <div role="group" aria-label={'Slate wager breakdown for ' + date}
+  style={{display: 'flex', flexWrap: 'wrap', gap: '8px 18px', flex: '1 1 auto', minWidth: 0}}>
+  {(['Total', ...labels] as const).filter(label => label === 'Total' || sums[label].count > 0).map(label => {
+   const {stake, dollars, netUnits} = sums[label]
+   return <div key={label} style={{display: 'grid', gap: 3, whiteSpace: 'nowrap'}}>
+    <strong>{label === 'Total' ? 'Total Units Bet' : label}: {units.format(stake)}u</strong>
+    <span>Settled P/L: <b className={dollars > 0 ? 'good' : dollars < 0 ? 'bad' : ''}>{profit(dollars, netUnits)}</b></span>
+   </div>
+  })}
+ </div>
+}
