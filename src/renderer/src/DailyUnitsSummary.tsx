@@ -36,13 +36,18 @@ export function DailyUnitsSummary({bets, date, netOf}: Props) {
   return totals
  }, [dayBets, netOf])
 
- return <div role="group" aria-label={'Slate wager breakdown for ' + date}
-  style={{display: 'flex', flexWrap: 'wrap', gap: '8px 18px', flex: '1 1 auto', minWidth: 0}}>
+ return <div className="dailyUnitsSummary" role="group" aria-label={'Slate wager breakdown for ' + date}>
   {(['Total', ...labels] as const).filter(label => label === 'Total' || sums[label].count > 0).map(label => {
    const {stake, dollars, netUnits} = sums[label]
-   return <div key={label} style={{display: 'grid', gap: 3, whiteSpace: 'nowrap'}}>
-    <strong>{label === 'Total' ? 'Total Units Bet' : label}: {units.format(stake)}u</strong>
-    <span>Settled P/L: <b className={dollars > 0 ? 'good' : dollars < 0 ? 'bad' : ''}>{profit(dollars, netUnits)}</b></span>
+   return <div key={label} className={label === 'Total' ? 'dailyUnitsCard isTotal' : 'dailyUnitsCard'}>
+    <div className="dailyUnitsLabel">
+     <span>{label === 'Total' ? 'Total Units Bet' : label}</span>
+     <strong>{units.format(stake)}u</strong>
+    </div>
+    <div className="dailyUnitsProfit">
+     <small>Settled P/L</small>
+     <b className={dollars > 0 ? 'good' : dollars < 0 ? 'bad' : ''}>{profit(dollars, netUnits)}</b>
+    </div>
    </div>
   })}
  </div>
