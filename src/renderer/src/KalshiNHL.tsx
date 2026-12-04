@@ -12,18 +12,60 @@ const button:CSSProperties={background:'#096d55',color:'#fff',border:'1px solid 
 const input:CSSProperties={background:'#101f2b',border:'1px solid #385566',borderRadius:6,padding:9,color:'#fff',minWidth:250}
 const successNoticeModeKey='kalshi:successNoticeMode'
 const successNoticeSecondsKey='kalshi:successNoticeSeconds'
+const importNoticeModeKey='kalshi:importNoticeMode'
+const importNoticeSecondsKey='kalshi:importNoticeSeconds'
 const defaultSuccessNoticeSeconds=10
-const readSuccessNoticeSeconds=()=>{
- const value=Number(localStorage.getItem(successNoticeSecondsKey))
+const readNoticeSeconds=(key:string)=>{
+ const value=Number(localStorage.getItem(key))
  return Number.isInteger(value)&&value>=1&&value<=3600?value:defaultSuccessNoticeSeconds
+}
+
+function KalshiNoticeSetting({label,modeKey,secondsKey,allowHide=false}:{label:string;modeKey:string;secondsKey:string;allowHide?:boolean}){
+ const [mode,setMode]=useState(()=>localStorage.getItem(modeKey)||'fade')
+ const [seconds,setSeconds]=useState(()=>String(readNoticeSeconds(secondsKey)))
+ return <div style={{display:'flex',alignItems:'end',flexWrap:'wrap',gap:12}}>
+  <label style={{display:'grid',gap:5,color:'#b5cbd6',fontSize:12,fontWeight:700}}>{label}
+   <select style={{...input,minWidth:180,colorScheme:'dark'}} value={mode} onChange={e=>{
+    setMode(e.target.value)
+    localStorage.setItem(modeKey,e.target.value)
+   }}>
+    <option value="fade">Fade after a delay</option>
+    <option value="stay">Keep visible</option>
+    {allowHide&&<option value="hide">Hide</option>}
+   </select>
+  </label>
+  {mode==='fade'&&<label style={{display:'grid',gap:5,color:'#b5cbd6',fontSize:12,fontWeight:700}}>Seconds before fading
+   <input style={{...input,minWidth:0,width:125,colorScheme:'dark'}} type="number" min={1} max={3600} step={1} value={seconds}
+    onChange={e=>{
+     setSeconds(e.target.value)
+     const value=e.target.valueAsNumber
+     if(Number.isInteger(value)&&value>=1&&value<=3600)localStorage.setItem(secondsKey,String(value))
+    }}
+    onBlur={()=>setSeconds(String(readNoticeSeconds(secondsKey)))}/>
+  </label>}
+ </div>
+}
+
+function useKalshiNotice(enabled:boolean, timestamp:number|null, modeKey:string, secondsKey:string) {
+ const [visibleAt,setVisibleAt]=useState<number|null>(null)
+ useEffect(()=>{
+  if(!enabled||timestamp===null)return
+  const mode=localStorage.getItem(modeKey)
+  if(mode==='hide')return
+  const remaining=readNoticeSeconds(secondsKey)*1000-(Date.now()-timestamp)
+  if(mode!=='stay'&&remaining<=0)return
+  setVisibleAt(timestamp)
+  if(mode==='stay')return
+  const timeout=window.setTimeout(()=>setVisibleAt(null),remaining)
+  return ()=>window.clearTimeout(timeout)
+ },[enabled,timestamp,modeKey,secondsKey])
+ return enabled&&visibleAt!==null&&visibleAt===timestamp
 }
 
 export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,canSave=false}:{mode?:'settings'|'history';bets?:any[];setBets?:any;unitSize?:number;canSave?:boolean}){
  const [state,setState]=useState<{configured:boolean;keyId?:string;error?:string}>({configured:false})
  const [id,setId]=useState(''),[pem,setPem]=useState('')
  const [busy,setBusy]=useState(false),[msg,setMsg]=useState('')
- const [keepSuccessNotice,setKeepSuccessNotice]=useState(()=>localStorage.getItem(successNoticeModeKey)==='stay')
- const [successNoticeSeconds,setSuccessNoticeSeconds]=useState(()=>String(readSuccessNoticeSeconds()))
  const refresh=async()=>{const s=await api().kalshiSettings();setState(s)}
  useEffect(()=>{refresh().catch(e=>setMsg(String(e)))},[])
  async function run(fn:()=>Promise<void>){setBusy(true);setMsg('');try{await fn()}catch(e:any){setMsg(String(e?.message||e))}finally{setBusy(false)}}
@@ -36,30 +78,10 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
  <button style={button} disabled={busy||!state.configured} onClick={()=>run(async()=>{await api().kalshiCheck();setMsg('Kalshi connection verified.')})}>Test Saved Connection</button>
  <button style={{...button,background:'#59303a',borderColor:'#915664'}} disabled={busy||!state.configured} onClick={()=>run(async()=>{await api().kalshiDisconnect();await refresh();setMsg('Saved credentials cleared.')})}>Remove Connection</button>
  </div>}
- {mode==='settings'&&<section aria-label="Toolbar sync success notice" style={{marginTop:16,border:'1px solid #294455',borderRadius:8,background:'#101f2b',padding:14}}>
-  <h3 style={{margin:'0 0 12px',fontSize:14,color:'#e5f4f7'}}>Toolbar sync success notice</h3>
-  <div style={{display:'flex',alignItems:'end',flexWrap:'wrap',gap:12}}>
-  <label style={{display:'grid',gap:5,color:'#b5cbd6',fontSize:12,fontWeight:700}}>Display
-   <select style={{...input,minWidth:180,colorScheme:'dark'}} value={keepSuccessNotice?'stay':'fade'} onChange={e=>{
-    const stay=e.target.value==='stay'
-    setKeepSuccessNotice(stay)
-    localStorage.setItem(successNoticeModeKey,stay?'stay':'fade')
-   }}>
-    <option value="fade">Fade after a delay</option>
-    <option value="stay">Keep visible</option>
-   </select>
-  </label>
-  {!keepSuccessNotice&&<label style={{display:'grid',gap:5,color:'#b5cbd6',fontSize:12,fontWeight:700}}>Seconds before fading
-   <input style={{...input,minWidth:0,width:125,colorScheme:'dark'}} type="number" min={1} max={3600} step={1} value={successNoticeSeconds}
-    onChange={e=>{
-     const text=e.target.value
-     setSuccessNoticeSeconds(text)
-     const seconds=Number(text)
-     if(Number.isInteger(seconds)&&seconds>=1&&seconds<=3600)localStorage.setItem(successNoticeSecondsKey,String(seconds))
-    }}
-    onBlur={()=>setSuccessNoticeSeconds(String(readSuccessNoticeSeconds()))}/>
-  </label>}
-  </div>
+ {mode==='settings'&&<section aria-label="Toolbar sync notices" style={{marginTop:16,border:'1px solid #294455',borderRadius:8,background:'#101f2b',padding:14,display:'grid',gap:12}}>
+  <h3 style={{margin:0,fontSize:14,color:'#e5f4f7'}}>Toolbar sync notices</h3>
+  <KalshiNoticeSetting label="Sync Successful" modeKey={successNoticeModeKey} secondsKey={successNoticeSecondsKey}/>
+  <KalshiNoticeSetting label="Wagers submitted for import" modeKey={importNoticeModeKey} secondsKey={importNoticeSecondsKey} allowHide/>
  </section>}
  {mode==='settings'&&msg&&<p role="status" style={{padding:10,background:'#173441',borderRadius:6}}>{msg}</p>}
  {mode==='history'&&<KalshiHistoricalImporter bets={bets} setBets={setBets} unitSize={unitSize} canSave={canSave}/>}</section>
@@ -69,20 +91,9 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  const job=useKalshiJob('daily')
  const {busy,preview,skipDetails}=job as typeof job & {preview:{date:string;items:Candidate[];skipped:number;orders:number}|null;skipDetails:{id:string;reason:string;description:string}[]}
  const msg=job.msg
- const [visibleResult,setVisibleResult]=useState<number|null>(null)
- useEffect(()=>{
-  if(!toolbar||job.phase!=='done'||job.finishedAt===null)return
-  if(localStorage.getItem(successNoticeModeKey)==='stay'){
-   setVisibleResult(job.finishedAt)
-   return
-  }
-  const remaining=readSuccessNoticeSeconds()*1000-(Date.now()-job.finishedAt)
-  if(remaining<=0)return
-  setVisibleResult(job.finishedAt)
-  const timeout=window.setTimeout(()=>setVisibleResult(null),remaining)
-  return ()=>window.clearTimeout(timeout)
- },[toolbar,job.finishedAt,job.phase])
- const timestamp=job.finishedAt===null?'':new Date(job.finishedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})
+ const showSuccess=useKalshiNotice(toolbar&&job.phase==='done',job.finishedAt,successNoticeModeKey,successNoticeSecondsKey)
+ const showImportCount=useKalshiNotice(toolbar&&!busy&&job.phase==='done',job.lastImportAt,importNoticeModeKey,importNoticeSecondsKey)
+ const timestamp=job.finishedAt===null?'':new Date(job.finishedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})
  const sync=()=>startKalshiJob('daily',async ctx=>{
 
    const easternParts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
@@ -230,7 +241,10 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  const status=busy?'Syncing…':job.phase==='done'?'✓ Sync Successful':job.phase==='cancelled'?'Sync Cancelled':''
  const detailButton:CSSProperties={background:'transparent',border:0,padding:0,fontSize:11,fontWeight:700,cursor:'pointer',textDecoration:'underline',whiteSpace:'nowrap'}
  return <div style={{position:'relative',display:'flex',alignItems:'center',gap:8}}>
-  {(busy||(visibleResult!==null&&visibleResult===job.finishedAt))&&status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}{!busy&&timestamp?' · '+timestamp:''}</span>}
+  {(busy||showSuccess)&&status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}{!busy&&timestamp?' · '+timestamp:''}</span>}
+  {showImportCount&&job.lastImports.length>0&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:'#75efb2'}}>
+   {job.lastImports.length} {job.lastImports.length===1?'bet':'bets'} submitted
+  </span>}
   {failed&&<button type="button" style={{...detailButton,color:'#ff9eaa'}} aria-expanded={showHistory}
    onClick={()=>setToolbarPanel(showHistory?null:'history')}>Sync Error · {timestamp}</button>}
   {needsReview&&<button type="button" style={{...detailButton,color:'#a5dfff'}} aria-expanded={showReview}
