@@ -210,3 +210,26 @@
 @media(max-width: 760px) {
  .guidedEntryLayout,.guidedEntryTrio .guidedEntryLayout { grid-template-columns: minmax(0,1fr); }
 }
+
+.guidedSimilarSummary {
+ display: grid;
+ gap: 3px;
+ margin-top: 2px;
+ padding-top: 7px;
+ border-top: 1px solid #304759;
+ text-align: center;
+}
+.guidedSimilarSummary small { color: #b5cbd6; }
+.guidedManualPanel { grid-column: 1 / -1; }
+.guidedManualPanel .guidedManualWager fieldset {
+ display: grid;
+ grid-template-columns: minmax(0,1fr) auto;
+ align-items: end;
+ gap: 6px 12px;
+}
+.guidedManualPanel .guidedManualFields { margin: 0; }
+.guidedManualPanel .guidedManualWager button { width: auto; min-height: 34px; padding-block: 5px; }
+.guidedManualPanel .guidedManualWager :is(small,.notice) { grid-column: 1 / -1; }
+@media(max-width: 600px) {
+ .guidedManualPanel .guidedManualWager fieldset { grid-template-columns: minmax(0,1fr); }
+}
