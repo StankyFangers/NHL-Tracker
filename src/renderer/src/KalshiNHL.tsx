@@ -192,8 +192,8 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  const detailButton:CSSProperties={background:'transparent',border:0,padding:0,fontSize:11,fontWeight:700,cursor:'pointer',textDecoration:'underline',whiteSpace:'nowrap'}
  return <div style={{position:'relative',display:'flex',alignItems:'center',gap:8}}>
   {(busy||visibleResult!==null)&&status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}{!busy&&timestamp?' · '+timestamp:''}</span>}
-  <button type="button" style={{...detailButton,color:failed&&visibleResult!==null?'#ff9eaa':'#a5dfff'}} aria-expanded={showHistory}
-   onClick={()=>setToolbarPanel(showHistory?null:'history')}>{failed&&visibleResult!==null?'Sync Error · '+timestamp:'Sync History'}</button>
+  <button type="button" style={{...detailButton,color:failed?'#ff9eaa':'#a5dfff'}} aria-expanded={showHistory}
+   onClick={()=>setToolbarPanel(showHistory?null:'history')}>{failed?'Sync Error · '+timestamp:'Sync History'}</button>
   {needsReview&&<button type="button" style={{...detailButton,color:'#a5dfff'}} aria-expanded={showReview}
    onClick={()=>setToolbarPanel(showReview?null:'review')}>Review Imports</button>}
   <button type="button" className="kalshiToolbarSync"
