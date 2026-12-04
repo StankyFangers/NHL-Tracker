@@ -75,16 +75,3 @@ export function setKalshiJobStatus(kind:KalshiKind,msg:string,preview?:any,lastI
  if(state[kind].busy)return
  change(kind,{msg,...(preview===undefined?{}:{preview}),...(lastImports?{lastImports}:{})})
 }
-export function KalshiSyncActivity({onOpen}:{onOpen:(kind:KalshiKind)=>void}){
- const daily=useKalshiJob('daily'),history=useKalshiJob('history')
- const active=history.busy?'history':daily.busy?'daily':null
- const kind=active||(['done','error'].includes(history.phase)&&history.preview?'history':null)||(['done','error'].includes(daily.phase)&&daily.preview?'daily':null)
- if(!kind)return null
- const job=kind==='daily'?daily:history
- return <div role="status" style={{margin:'7px 12px',padding:'9px 12px',background:'#133743',border:'1px solid #277a79',borderRadius:8,color:'#e4f7f2',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
-  <strong>{job.busy?'↻ Kalshi '+(kind==='history'?'Historical':'Daily')+' Sync running': '✓ Kalshi '+(kind==='history'?'Historical':'Daily')+' Sync ready'}</strong>
-  <span style={{fontSize:12,flex:1}}>{job.busy?'You can navigate the app. The scan will continue while NHL Tracker stays open.':job.msg}</span>
-  <button onClick={()=>onOpen(kind)} style={{background:'#126f5b',color:'white',padding:'6px 10px',borderRadius:6,cursor:'pointer'}}>View {kind==='history'?'History':'Daily'} Sync</button>
-  {job.busy&&<button onClick={cancelKalshiJob} style={{background:'#6a3441',color:'white',padding:'6px 10px',borderRadius:6,cursor:'pointer'}}>Cancel Sync</button>}
- </div>
-}
