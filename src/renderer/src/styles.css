@@ -1486,20 +1486,23 @@ html,body,#root,.app,main{scrollbar-width:thin;scrollbar-color:#3e7898 #0a1118}
  border-radius: inherit;
  cursor: pointer;
 }
-.betsTop .nightBar .verifyButton { position: relative; z-index: 1; }
 .betsTop .nightBar:has(.runningPnlToggle:hover) { background: #14212c; }
 .betsTop .runningPnlToggle:focus-visible { outline: none; }
 .betsTop .runningPnlToggle:focus-visible::after { outline: 2px solid #90b9da; outline-offset: 2px; }
-button.nhl1815AllGamesButton.kalshiToolbarSync {
+button.kalshiToolbarSync {
  min-height: 32px;
  padding: 6px 14px;
  background: #096d55;
- border-color: #23aa87;
+ border: 1px solid #23aa87;
+ border-radius: 6px;
  color: #fff;
  font-size: 11px;
+ font-weight: 800;
+ white-space: nowrap;
+ cursor: pointer;
 }
-button.nhl1815AllGamesButton.kalshiToolbarSync:hover:not(:disabled) { background: #0d8568; }
-button.nhl1815AllGamesButton.kalshiToolbarSync:disabled { opacity: .58; }
+button.kalshiToolbarSync:hover:not(:disabled) { background: #0d8568; }
+button.kalshiToolbarSync:disabled { opacity: .58; }
 .betsTop .categoryCardsDisclosure { padding: 8px 0 0; }
 .betsTop .categoryCardsDisclosure .dailyUnitsSummary {
  display: grid;
@@ -1508,3 +1511,6 @@ button.nhl1815AllGamesButton.kalshiToolbarSync:disabled { opacity: .58; }
  letter-spacing: normal;
  font-variant-numeric: tabular-nums;
 }
+
+.scoreboardTop .trackerToolbarVerify { display: grid; gap: 3px; flex-shrink: 0; text-align: center; }
+.scoreboardTop .trackerToolbarVerify .verifyButton { min-height: 32px; white-space: nowrap; }
