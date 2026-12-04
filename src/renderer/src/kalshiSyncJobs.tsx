@@ -32,7 +32,7 @@ export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Prom
  if(current||state[kind].busy)return false
  const id=++sequence
  current={kind,id}
- change(kind,{...initial(),busy:true,phase:'running',msg:kind==='history'?'Scanning Kalshi history…':'Scanning today’s Kalshi wagers…'})
+ change(kind,{...initial(),lastImports:state[kind].lastImports,busy:true,phase:'running',msg:kind==='history'?'Scanning Kalshi history…':'Scanning today’s Kalshi wagers…'})
  const active=()=>current?.id===id&&current.kind===kind
  const ctx:KalshiJobContext={
   assertActive:()=>{if(!active())throw Error('SYNC_CANCELLED')},
