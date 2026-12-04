@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('nhlTracker', {
   playByPlay: (gameId: number) => ipcRenderer.invoke('nhl:pbp', gameId),
   landing: (gameId: number) => ipcRenderer.invoke('nhl:landing', gameId),
   shiftcharts: (gameId: number) => ipcRenderer.invoke('nhl:shiftcharts', gameId),
+  goalieTiers: (requests:{gameId?:number;team:string;date:string;name?:string}[]):Promise<({l5:{gaa:string|null;savePct:string|null};season:{gaa:string|null;savePct:string|null};poolSize:number}|null)[]> =>
+    ipcRenderer.invoke('nhl:goalieTiers',requests),
   historicalGoalieForm: (gameId:number,team:string,date:string):Promise<{gaa:number|null;savePct:number|null}|null> =>
     ipcRenderer.invoke('nhl:historicalGoalieForm',gameId,team,date),
   boxscore: (gameId: number) => ipcRenderer.invoke('nhl:boxscore', gameId),
