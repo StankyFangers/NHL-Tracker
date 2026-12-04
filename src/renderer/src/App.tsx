@@ -1421,7 +1421,7 @@ function TrackerApp({initialTestAccount,onTestLogout,liveAccount,onLiveLogout}:{
 {settingsSection==='Kalshi Sync Settings'&&<KalshiNHLSettings mode="settings"/>}
 {settingsSection==='Kalshi Sync Historical Backfill'&&<KalshiNHLSettings mode="history" bets={bets} setBets={setBets} unitSize={unitSize} canSave={isTestMode?!!account&&devSyncRef.current.ready&&!devSyncRef.current.busy:!!liveAccount&&liveCloudStatus==='ready'}/>}
 {settingsSection==='Sync Review'&&<KalshiSyncReview betIds={bets.map(b=>b.id)}/> }
-{settingsSection==='Sportsbook Defaults'&&<div className="settingsCard bettingSettings compactSettingsCard"><h2>Sportsbook Defaults</h2><p>These defaults only affect newly entered wagers.</p><label className="bigField">DEFAULT SPORTSBOOK<select value={preferredBook} onChange={e=>{const v=e.target.value;setPreferredBook(v);localStorage.setItem('defaultSportsbook',v);window.dispatchEvent(new Event('nhl-betting-defaults'))}}><option value="">No default</option>{getSportsbooks().map(x=><option key={x}>{x}</option>)}</select></label><label className="bigField">UNIT SIZE ($)<UnitSizeDollarInput value={unitSize} onChange={setUnitSize}/></label><label className="bigField">PLAYER PROP DEFAULT<select defaultValue={localStorage.getItem('nhl:defaultPlayerSide')==='UNDER'?'UNDER':'OVER'} onChange={e=>localStorage.setItem('nhl:defaultPlayerSide',e.target.value)}><option value="OVER">Over</option><option value="UNDER">Under</option></select></label><label className="bigField">DEFAULT UNIT WHEN TRIO SPLIT<input type="number" min=".01" step=".05" defaultValue={splitTrioUnits()} onChange={e=>{const v=Number(e.target.value);if(v>0)localStorage.setItem('splitPairUnits',String(v))}}/></label><h3>Default Units by Wager Category</h3><p>New wager suggestions only. These never change saved bets.</p>{categoryUnitKeys.map(name=><label className="bigField" key={name}>{name}<input type="number" min=".01" step=".05" defaultValue={categoryDefaultUnits(name,name.startsWith('2P')?0.5:1)} onChange={e=>{const n=Number(e.target.value);if(n>0){const old=JSON.parse(localStorage.getItem(categoryUnitsKey)||'{}');localStorage.setItem(categoryUnitsKey,JSON.stringify({...old,[name]:n}))}}}/></label>)}</div>}{settingsSection==='Sportsbook Balances'&&<SportsbookBalanceSettings account={balanceAccount} bets={bets} onAddBook={()=>setSettingsSection('Add Sportsbook')}/>} {settingsSection==='Add Sportsbook'&&<SportsbookCatalogSettings account={balanceAccount} onOpenBalances={()=>setSettingsSection('Sportsbook Balances')}/>}
+{settingsSection==='Sportsbook Defaults'&&<div className="settingsCard bettingSettings compactSettingsCard"><h2>Sportsbook Defaults</h2><p>These defaults only affect newly entered wagers.</p><label className="bigField">DEFAULT SPORTSBOOK<select value={preferredBook} onChange={e=>{const v=e.target.value;setPreferredBook(v);localStorage.setItem('defaultSportsbook',v);window.dispatchEvent(new Event('nhl-betting-defaults'))}}><option value="">No default</option>{getSportsbooks().map(x=><option key={x}>{x}</option>)}</select></label><label className="bigField">BET ENTRY MODE DEFAULT SPORTSBOOK<select defaultValue={guidedDefaultSportsbook()} onChange={e=>localStorage.setItem('nhl:guidedDefaultSportsbook',e.target.value)}><option value="">Use app default</option>{getSportsbooks().map(book=><option key={book} value={book}>{book}</option>)}</select></label><label className="bigField">UNIT SIZE ($)<UnitSizeDollarInput value={unitSize} onChange={setUnitSize}/></label><label className="bigField">PLAYER PROP DEFAULT<select defaultValue={localStorage.getItem('nhl:defaultPlayerSide')==='UNDER'?'UNDER':'OVER'} onChange={e=>localStorage.setItem('nhl:defaultPlayerSide',e.target.value)}><option value="OVER">Over</option><option value="UNDER">Under</option></select></label><label className="bigField">DEFAULT UNIT WHEN TRIO SPLIT<input type="number" min=".01" step=".05" defaultValue={splitTrioUnits()} onChange={e=>{const v=Number(e.target.value);if(v>0)localStorage.setItem('splitPairUnits',String(v))}}/></label><h3>Default Units by Wager Category</h3><p>New wager suggestions only. These never change saved bets.</p>{categoryUnitKeys.map(name=><label className="bigField" key={name}>{name}<input type="number" min=".01" step=".05" defaultValue={categoryDefaultUnits(name,name.startsWith('2P')?0.5:1)} onChange={e=>{const n=Number(e.target.value);if(n>0){const old=JSON.parse(localStorage.getItem(categoryUnitsKey)||'{}');localStorage.setItem(categoryUnitsKey,JSON.stringify({...old,[name]:n}))}}}/></label>)}</div>}{settingsSection==='Sportsbook Balances'&&<SportsbookBalanceSettings account={balanceAccount} bets={bets} onAddBook={()=>setSettingsSection('Add Sportsbook')}/>} {settingsSection==='Add Sportsbook'&&<SportsbookCatalogSettings account={balanceAccount} onOpenBalances={()=>setSettingsSection('Sportsbook Balances')}/>}
 {(['Balance Adjustment','Transaction History','Sportsbook Performance'] as const).includes(settingsSection as any)&&<SportsbookManagement view={settingsSection as 'Balance Adjustment'|'Transaction History'|'Sportsbook Performance'} account={balanceAccount} bets={bets}/>}{settingsSection==='Bet Categories'&&<><CategorySettings/></>}
 {settingsSection==='Unit Size'&&<div className="settingsCard bettingSettings compactSettingsCard"><h2>Unit Size</h2><p>New wagers snapshot this unit value when saved.</p><label className="bigField">UNIT SIZE ($)<UnitSizeDollarInput value={unitSize} onChange={setUnitSize}/></label><div className="unitExample">1u = ${unitSize.toFixed(2)} · 0.5u = ${(unitSize*.5).toFixed(2)} · 2u = ${(unitSize*2).toFixed(2)}</div></div>}
 {settingsSection==='Default Sportsbook'&&<div className="settingsCard bettingSettings compactSettingsCard"><h2>Default Sportsbook</h2><label className="bigField">DEFAULT SPORTSBOOK<select aria-label="DEFAULT SPORTSBOOK" value={preferredBook} onChange={e=>{const value=e.target.value;setPreferredBook(value);localStorage.setItem('defaultSportsbook',value);window.dispatchEvent(new Event('nhl-betting-defaults'))}}><option value="">No default</option>{getSportsbooks().map(book=><option key={book}>{book}</option>)}</select></label><small>Autofills new wagers. You can override it for any bet.</small><label className="bigField">DEFAULT UNITS PER SPLIT PAIR<input type="number" min="0.01" step="0.05" value={splitPairUnits} onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n)&&n>0)setSplitPairUnits(n)}}/></label><small>Only applies to generated pair wagers; normal 1u and 2-point 0.5u defaults are unchanged.</small></div>}
@@ -2315,6 +2315,10 @@ function CompactLiveBet({b,liveStats,gameOptions,onPatch,onEdit,onDelete}:{b:Bet
 
 
 type PairDraft={seed:Bet;book:string;units:string;quote:string;locked:boolean};
+function guidedDefaultSportsbook(){
+ const saved=localStorage.getItem('nhl:guidedDefaultSportsbook')
+ return getSportsbooks().find(book=>book.toLowerCase()===saved?.toLowerCase())||''
+}
 function defaultSportsbook(){const value=localStorage.getItem('defaultSportsbook')||'';return getSportsbooks().find(book=>book.toLowerCase()===value.toLowerCase())||''}
 const categoryUnitsKey='nhl:categoryUnitDefaults:v1';
 const categoryUnitKeys=['2P - 1P','2P - 2P','2P - 1A','2P - 1P - 1P','Assists Category','Other Category','Team Bet Category','Multi-Game Category'] as const;
@@ -2325,7 +2329,7 @@ function useSportsbookDefault(setBook:React.Dispatch<React.SetStateAction<string
  useEffect(()=>{let previous=defaultSportsbook();const update=()=>{const next=defaultSportsbook();setBook(current=>!current||current===previous?next:current);previous=next};window.addEventListener('nhl-betting-defaults',update);return()=>window.removeEventListener('nhl-betting-defaults',update)},[setBook])
 }
 function BatchPairEntry({seeds,date,games,unitSize,setBets,onDone,requireAll=false,lineupLabels={},onBusy,splitTrio=false,initialUnits,manual=false}:{seeds:Bet[],date:string,games:Game[],unitSize:number,setBets:any,onDone:()=>void;requireAll?:boolean;lineupLabels?:Record<string,string>;onBusy?:(busy:boolean)=>void;splitTrio?:boolean;initialUnits?:number;manual?:boolean}){
- const [rows,setRows]=useState<PairDraft[]>(()=>seeds.map((seed,i)=>({seed,book:defaultSportsbook(),units:initialUnits!==undefined?String(initialUnits):splitTrio&&seeds.length===3&&Math.abs(splitTrioUnits()-0.33)<0.00001?String(i===2?0.34:0.33):splitTrio?String(splitTrioUnits()):seed.legs.some(l=>Number(l.qty)>=2)?'0.5':'1',quote:'',locked:false})));
+ const [rows,setRows]=useState<PairDraft[]>(()=>seeds.map((seed,i)=>({seed,book:(manual?guidedDefaultSportsbook():null)||defaultSportsbook(),units:initialUnits!==undefined?String(initialUnits):splitTrio&&seeds.length===3&&Math.abs(splitTrioUnits()-0.33)<0.00001?String(i===2?0.34:0.33):splitTrio?String(splitTrioUnits()):seed.legs.some(l=>Number(l.qty)>=2)?'0.5':'1',quote:'',locked:false})));
  const [error,setError]=useState('');
  const [saving,setSaving]=useState(false);
  const batchRef=useRef<HTMLElement>(null);
@@ -2481,7 +2485,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   const profile=strategyOverrides[strategyKey(Number(seed.groupKey))]??strategyOverrides[strategyKey('ALL')]??savedResearchProfile(accountKey)
   const category=classifyResearch({players:names,odds,forwardLine:forwardLine||null,ppUnit})
   const graded=[...results].sort(([left],[right])=>right.localeCompare(left)).filter(([,grades])=>grades.size===1)
-  const hitRate=(days:typeof graded)=>days.length?100*days.filter(([,grades])=>grades.has(true)).length/days.length:null
+  const hitRate=(days:typeof graded)=>({hits:days.filter(([,grades])=>grades.has(true)).length,total:days.length})
   const probabilities=[...prices.values()].map(values=>[...values].reduce((sum,value)=>sum+(value>0?100/(100+value):-value/(100-value)),0)/values.size)
   const probability=probabilities.length?probabilities.reduce((sum,value)=>sum+value,0)/probabilities.length:null
   const seasonOdds=probability===null?null:Math.round(probability>0.5?-100*probability/(1-probability):100*(1-probability)/probability)
@@ -2510,7 +2514,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
  },[active,guidedStatKey,guidedNames,guidedTeam,guidedOpponent,guidedGoalie?.name])
  const guidedData=guidedStats?.key===guidedStatKey?guidedStats:undefined
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
- const formatGuideRate=(value:number|null)=>value===null?'—':value.toFixed(0)+'%'
+ const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
  const skaterGuideStats=(row:any)=>(row?.g??'—')+' G · '+(row?.a??'—')+' A · '+(row?.sog??'—')+' SOG · '+(row?.toi??'—')+' TOI'
  const [slipHeight,setSlipHeight]=useState(44)
  const pane=useRef<HTMLDivElement>(null),legsRef=useRef(legs);legsRef.current=legs
@@ -2568,15 +2572,16 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    {guidedSeed&&recommendation?<div key={guidedSeed.id} className="guidedEntryLayout">
     <div className="guidedEntryDetails">
     <div><small>{guided.labels[guidedSeed.id]}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
-     <strong>{recommendation.profile}u strategy · {recommendation.units===undefined?'No recommendation':recommendation.units===0?'SKIP':recommendation.units+'u recommended'}</strong>
     </div>
     <table style={{textAlign:'left',width:'100%'}}><thead><tr><th>Combo history</th><th>L5</th><th>Season</th></tr></thead><tbody>
      <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
      <tr><th>Hit Rate</th><td>{formatGuideRate(recommendation.l5Hit)}</td><td>{formatGuideRate(recommendation.seasonHit)}</td></tr>
     </tbody></table>
     <section style={{padding:12,background:'#112c3d',borderRadius:8}}>
-     <small>OPPOSING GOALIE · {guidedOpponent}</small>
-     <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
+     <div style={{textAlign:'center',marginBottom:4}}>
+      <small>OPPOSING GOALIE · {guidedOpponent}</small>
+      <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
+     </div>
      <table style={{textAlign:'left',width:'100%'}}><thead><tr><th>Goalie stats</th><th>L5</th><th>Season</th></tr></thead><tbody>
       <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}</td></tr>
       <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}</td></tr>
@@ -2584,8 +2589,12 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     </section>
     {!guidedData&&<small role="status">Loading skater and goalie stats…</small>}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(185px,1fr))',gap:8}}>
-     {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:10,background:'#112c3d',borderRadius:8}}>
-      <strong>{leg.player}</strong><div>L5 · {skaterGuideStats(stats?.l5)}</div><div>Season · {skaterGuideStats(stats?.season)}</div>
+     {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:'8px 11px',background:'#112c3d',borderRadius:8}}>
+      <strong style={{display:'block',textAlign:'center',marginBottom:5}}>{leg.player}</strong>
+      <div style={{display:'grid',gridTemplateColumns:'54px 1fr',gap:'3px 6px',fontVariantNumeric:'tabular-nums'}}>
+       <b>L5</b><span>{skaterGuideStats(stats?.l5)}</span>
+       <b>Season</b><span>{skaterGuideStats(stats?.season)}</span>
+      </div>
      </section>})}
     </div>
     <button type="button" autoFocus disabled={guidedSaving} onClick={advanceGuided}>BET ENTERED <small>· SPACE</small></button>
