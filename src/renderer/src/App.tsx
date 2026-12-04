@@ -2636,24 +2636,15 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   }}>
    <div className="sectionTitle"><b>BET ENTRY MODE</b><button type="button" disabled={guidedSaving} onClick={()=>setGuided(null)}>EXIT MODE</button></div>
    {guidedSeed&&recommendation?<div key={guidedSeed.id} className="guidedEntryLayout">
-    <div className="guidedEntryDetails">
+    <section className="guidedEntryDetails guidedGridPanel guidedComboPanel" aria-label="Combo history">
     <div><small>{guided.labels[guidedSeed.id]}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
     </div>
     <table className="guidedStatsTable" aria-label="Combo history"><thead><tr><th>Combo history</th><th>L5</th><th>Season</th></tr></thead><tbody>
      <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
      <tr><th>Hit Rate</th><td>{formatGuideRate(recommendation.l5Hit)}</td><td>{formatGuideRate(recommendation.seasonHit)}</td></tr>
     </tbody></table>
-    <section style={{textAlign:'center'}}>
-     <strong>Hit Rate vs Similar Goalies</strong>
-     <table className="guidedStatsTable" aria-label="Hit rate vs similar goalies"><thead><tr><th>Goalie form</th><th>Opposing L5 tier</th><th>Combo hit rate</th></tr></thead><tbody>
-      {([['gaa','GAA'],['savePct','Save %']] as const).map(([metric,label])=>{
-       const {tier,result}=similarHitRate(metric)
-       return <tr key={metric}><th>{label}</th><td>{tier}</td><td>{result}</td></tr>
-      })}
-     </tbody></table>
-     <small>Up to 12 most recent graded games for this exact combo. GAA and Save % tiers are checked separately.</small>
     </section>
-    <section style={{padding:12,background:'#112c3d',borderRadius:8}}>
+    <section className="guidedEntryDetails guidedGridPanel guidedGoaliePanel" aria-label="Opposing goalie">
      <div style={{textAlign:'center',marginBottom:4}}>
       <small>OPPOSING GOALIE · {guidedOpponent}</small>
       <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
@@ -2669,6 +2660,8 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
        <small>Research results from games this goalie played</small>
       </div>}
     </section>
+    <section className="guidedGridPanel guidedSkaterPanel" aria-label="Player stats">
+     <h3>Player Stats</h3>
     {!guidedData&&<small role="status">Loading skater and goalie stats…</small>}
     <div className="guidedSkaterCards">
      {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:'8px 11px',background:'#112c3d',borderRadius:8}}>
@@ -2679,15 +2672,25 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       </div>
      </section>})}
     </div>
-    <button type="button" data-guided-next autoFocus disabled={guidedSaving} onClick={advanceGuided}>Bet Entered</button>
-    </div>
-    <div className="guidedEntrySide">
-    <aside className="guidedStrategyChart" aria-label="Combo strategy">
+    </section>
+    <section className="guidedEntryDetails guidedGridPanel guidedSimilarPanel" aria-label="Hit rate vs similar goalies">
+     <strong>Hit Rate vs Similar Goalies</strong>
+     <table className="guidedStatsTable" aria-label="Hit rate vs similar goalies"><thead><tr><th>Goalie form</th><th>Opposing L5 tier</th><th>Combo hit rate</th></tr></thead><tbody>
+      {([['gaa','GAA'],['savePct','Save %']] as const).map(([metric,label])=>{
+       const {tier,result}=similarHitRate(metric)
+       return <tr key={metric}><th>{label}</th><td>{tier}</td><td>{result}</td></tr>
+      })}
+     </tbody></table>
+     <small>Up to 12 most recent graded games for this exact combo. GAA and Save % tiers are checked separately.</small>
+    </section>
+    <aside className="guidedStrategyChart guidedGridPanel" aria-label="Combo strategy">
      <h3>{recommendation.profile}u Combo Strategy</h3>
      <ComboGuide combo={recommendation.combo} profile={recommendation.profile} unitSize={unitSize} showTitle={false}/>
     </aside>
+    <div className="guidedManualPanel">
     <BatchPairEntry manual key={guidedSeed.id} seeds={[guidedSeed]} date={guided.date} games={games} unitSize={unitSize} setBets={setBets} initialUnits={recommendation.units} onBusy={setGuidedSaving} onDone={advanceGuided}/>
     </div>
+    <button type="button" className="guidedNextButton" data-guided-next autoFocus disabled={guidedSaving} onClick={advanceGuided}>Bet Entered</button>
    </div>:<p style={{padding:'10px 18px'}}>No more unlogged pregame combos on this slate.</p>}
   </section></div>}
   {bulkOpen&&<div className="entryBulkBackdrop"><section role="dialog" aria-modal="true" aria-label={bulkKind==='SPLIT'?'Trio wager options':'Quick Bet All Combos'} className="entryBulkDialog" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeBulk()}if(e.key==='Tab'){const controls=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(el=>!el.closest('fieldset:disabled'));const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}}}><div className="entryBulkHead"><h2>{bulkKind==='SPLIT'?'Trio Wager':'Quick Bet All Combos'}</h2><button type="button" disabled={bulkBusy} onClick={closeBulk} aria-label="Close combo batch">×</button></div>{bulkTrioDraft?<div className="entryBulkChoice"><p>{bulkTrioDraft.seeds.filter(b=>b.legs.length===3).length} trios in this batch. Keep them together or split every trio into A+B, B+C, A+C.</p><button autoFocus onClick={()=>chooseBulkTrios(false)}>KEEP TRIOS</button><button onClick={()=>chooseBulkTrios(true)}>SPLIT TRIOS INTO PAIRS</button><p>Each pair defaults to {splitTrioUnits()}u. Existing two-player combos stay unchanged.</p></div>:bulkDraft?<BatchPairEntry seeds={bulkDraft.seeds} date={bulkDraft.date} games={bulkDraft.games} unitSize={unitSize} setBets={setBets} requireAll splitTrio={bulkKind==='SPLIT'} lineupLabels={bulkDraft.labels} onBusy={setBulkBusy} onDone={()=>{setMessage(`${bulkDraft.seeds.length} combo wagers submitted for ${bulkDraft.date}.`);setBulkDraft(null);setBulkOpen(false)}}/>:trioChoice?<div className="entryBulkChoice"><p>{trioChoice.map(l=>l.player+' 1P').join(' + ')}</p><button type="button" autoFocus onClick={()=>{appendRaw(trioChoice);setTrioChoice(null);setBulkOpen(false)}}>KEEP AS TRIO</button><button type="button" onClick={splitSelectedTrio}>SPLIT INTO PAIRS</button><p>Three separate wagers: A + B, B + C, A + C. Default {Math.abs(splitTrioUnits()-0.33)<0.00001?'0.33u + 0.33u + 0.34u':`${splitTrioUnits()}u each`} · {(Math.abs(splitTrioUnits()-0.33)<0.00001?1:splitTrioUnits()*3).toFixed(2)}u total. Sportsbook and units are filled from Settings and can be changed.</p></div>:<div className="entryBulkChoice"><p>Choose combos for {date} across {bulkGames.length} visible pregame matchup{bulkGames.length===1?'':'s'}. Each listed combo becomes one 1P wager; three-player combos stay together.</p>{missingBulkTeams.length>0&&<p role="alert">Lineups are not loaded for {missingBulkTeams.join(', ')}. Close this window and use Update Lines first.</p>}<button type="button" autoFocus disabled={!!missingBulkTeams.length} onClick={()=>prepareAllCombos(false)}>ONLY CONFIRMED COMBOS</button><button type="button" disabled={!!missingBulkTeams.length} onClick={()=>prepareAllCombos(true)}>CONFIRMED + PROJECTED COMBOS</button><p>You’ll enter sportsbook, units, and odds or payout for each combo before saving.</p></div>}</section></div>}
