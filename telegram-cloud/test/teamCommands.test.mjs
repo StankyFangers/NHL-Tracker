@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {parseCmd,qualifyingForwardCombos} from '../src/worker.mjs'
+import worker, {parseCmd,qualifyingForwardCombos} from '../src/worker.mjs'
 
 test('team abbreviation alone returns both status and combos',()=>{
  assert.deepEqual(parseCmd('TBL'),{type:'TEAM',team:'TBL',detail:'BOTH'})
@@ -55,4 +55,61 @@ test('first confirmed observation triggers a notification and avoids repeated co
  const source=readFileSync(new URL('../src/worker.mjs',import.meta.url),'utf8');
  assert.match(source,/fresh\.status==='CONFIRMED'&&old\?\.status!=='CONFIRMED'/);
  assert.match(source,/keyTeam\(date,team\)/);
+});
+
+test('slate and next combo commands filter team status and preserve the next start slot',async t=>{
+ const now=Date.now();
+ const game=(offset,away,home)=>({
+  startTimeUTC:new Date(now+offset*60000).toISOString(),
+  awayTeam:{abbrev:away},homeTeam:{abbrev:home}
+ });
+ const schedule={games:[game(-60,'BOS','BUF'),game(30,'SJS','NYR'),game(30,'TOR','OTT'),game(60,'TBL','FLA')]};
+ const names=letters=>[...letters].map(name=>'<a href="/players/'+name+'">'+name+'</a>').join('');
+ const lineup='<h2>Forwards</h2>'+names('ABCDEFGHIJKL')+
+  '<h2>Defensive Pairings</h2>'+names('MNOPQR')+
+  '<h2>1st Powerplay Unit</h2>'+names('ABCXY')+
+  '<h2>2nd Powerplay Unit</h2>'+names('DEFXY')+'<h2>1st Penalty Kill Unit</h2>';
+ const replies=[];
+ let confirmedNext=true;
+ t.mock.method(globalThis,'fetch',async (url,options)=>{
+  if(url.includes('api-web.nhle.com'))return Response.json(schedule);
+  if(url.includes('dailyfaceoff.com')){
+   if(url.includes('ottawa-senators'))return new Response(lineup);
+   const confirmed=url.includes('boston-bruins')||url.includes('tampa-bay-lightning')||
+    (confirmedNext&&url.includes('new-york-rangers'));
+   const source=confirmed?'Beat Reporter':'DFO Projections';
+   return new Response('Last updated: '+new Date(now).toISOString()+' Source: <a href="/source">'+source+'</a>'+lineup);
+  }
+  replies.push(JSON.parse(options.body).text);
+  return Response.json({ok:true});
+ });
+ const env={TELEGRAM_WEBHOOK_SECRET:'test',DB:{prepare:()=>({bind:()=>({first:async()=>({account_key:'test'})})})}};
+ async function send(text){
+  replies.length=0;
+  let task;
+  await worker.fetch(new Request('https://example.test/telegram',{
+   method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':'test'},
+   body:JSON.stringify({message:{chat:{id:1,type:'private'},text}})
+  }),env,{waitUntil:promise=>{task=promise}});
+  await task;
+  assert.ok(replies.length);
+  return replies.join('\n\n');
+ }
+ const slate=await send('Combos');
+ assert.match(slate,/BOS - .* - Confirmed\nA \+ B \+ C/);
+ assert.match(slate,/SJS - .* - Projected/);
+ assert.match(slate,/TBL - .* - Confirmed/);
+ assert.doesNotMatch(slate,/OTT -/);
+ const confirmed=await send('Confirmed Combos');
+ assert.match(confirmed,/NYR - .* - Confirmed/);
+ assert.doesNotMatch(confirmed,/Projected|OTT -/);
+ const next=await send('Next Combos');
+ for(const team of ['SJS','NYR','TOR'])assert.match(next,new RegExp(team+' -'));
+ assert.doesNotMatch(next,/BOS -|TBL -|OTT -/);
+ const nextConfirmed=await send('/next_confirmed_combos');
+ assert.match(nextConfirmed,/NYR - .* - Confirmed/);
+ assert.doesNotMatch(nextConfirmed,/SJS -|TOR -|TBL -/);
+ confirmedNext=false;
+ assert.match(await send('Next Confirmed Combos'),/^No confirmed combos available at .* ET\.$/);
+ assert.match(await send('Help'),/Next Confirmed Combos — confirmed combos at the next puck drop/);
 });

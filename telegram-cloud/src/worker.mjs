@@ -242,10 +242,51 @@ async function refreshOnDemand(_env,date,teams){
  }
  return {checkedAt,results};
 }
+const comboCommands=new Map([
+ ['COMBOS',{next:false,confirmedOnly:false}],
+ ['CONFIRMED COMBOS',{next:false,confirmedOnly:true}],
+ ['NEXT COMBOS',{next:true,confirmedOnly:false}],
+ ['NEXT CONFIRMED COMBOS',{next:true,confirmedOnly:true}]
+]);
+
+function lineupStatus(item){
+ return {CONFIRMED:'Confirmed',PROJECTED:'Projected'}[item?.status]||'Unknown';
+}
+
+function comboReply(games,results,{confirmedOnly,next}){
+ const blocks=games.flatMap(game=>[game.away,game.home].flatMap(team=>{
+  const item=results.get(team);
+  if(item?.status!=='CONFIRMED'&&(confirmedOnly||item?.status!=='PROJECTED'))return [];
+  const combos=qualifyingForwardCombos(item.lineup);
+  if(!combos.length)return [];
+  return [[team+' - '+timeET(new Date(game.start))+' ET - '+lineupStatus(item),
+   ...combos.map(combo=>combo.players.join(' + '))].join('\n')];
+ }));
+ if(!blocks.length){
+  const category=confirmedOnly?'confirmed':'projected or confirmed';
+  const scope=next?' at '+timeET(new Date(games[0].start))+' ET.':' today.';
+  return 'No '+category+' combos available'+scope;
+ }
+ // Keep team blocks together while staying under Telegram's message limit.
+ const messages=[];
+ let message='';
+ for(const block of blocks){
+  if(message&&message.length+2+block.length>4096){
+   messages.push(message);
+   message='';
+  }
+  message+=(message?'\n\n':'')+block;
+ }
+ messages.push(message);
+ return messages;
+}
+
 export function parseCmd(raw){
  const x=String(raw||'').trim().replace(/^\//,'').replace(/@\w+$/,'').toUpperCase().replace(/\s+/g,' ');
  const m=x.match(/^(\d{1,2}):([0-5]\d)(?:\s*(AM|PM))?$/);
  if(['STATUS','SLATE','NEXT','REMAINING','HELP','START','PING','ID','ALERTS'].includes(x))return {type:x};
+ const combo=comboCommands.get(x.replace(/_/g,' '));
+ if(combo)return {type:'COMBOS',...combo};
  const team=x.match(/^([A-Z]{2,3})(?: (STATUS|COMBOS))?$/);
  if(team&&SLUGS[team[1]])return {type:'TEAM',team:team[1],detail:team[2]||'BOTH'};
  if(m&&+m[1]>0&&+m[1]<=12)return {type:'TIME',h:+m[1],m:+m[2],ampm:m[3]||''};
@@ -272,10 +313,10 @@ async function answer(env,message,chat){
    'Undelivered messages: '+Number(pending?.n||0)+'\n'+
    (subscription.enabled===1?'Push enabled. Team confirmation alerts are automatic for eligible monitored teams.':'⚠️ Enable automatic notifications and SAVE in NHL Tracker → Settings → Telegram Notifications.');
  }
- if(['START','HELP'].includes(cmd.type))return '🏒 NHL Tracker Cloud\nStatus — live daily confirmations\nNext — live next puck drop\nRemaining — live unconfirmed teams\n7:00 — live start-time status ET\nTBL — team status + qualifying combos\nTBL Status — team status only\nTBL Combos — qualifying combos only\nPing — bot test\nAlerts — push settings and scheduler diagnostics';
+ if(['START','HELP'].includes(cmd.type))return '🏒 NHL Tracker Cloud\nStatus — live daily confirmations\nNext — live next puck drop\nCombos — projected and confirmed combos today\nConfirmed Combos — confirmed combos today\nNext Combos — projected and confirmed combos at the next puck drop\nNext Confirmed Combos — confirmed combos at the next puck drop\nHelp — show this list\nRemaining — live unconfirmed teams\n7:00 — live start-time status ET\nTBL — team status + qualifying combos\nTBL Status — team status only\nTBL Combos — qualifying combos only\nPing — bot test\nAlerts — push settings and scheduler diagnostics';
  const now=new Date(),date=dateET(now),all=await getGames(date);
  let games=all;
- if(cmd.type==='NEXT'){
+ if(cmd.type==='NEXT'||(cmd.type==='COMBOS'&&cmd.next)){
   const start=all.find(g=>g.start>now.getTime())?.start;
   games=all.filter(g=>g.start===start);
  }
@@ -290,6 +331,7 @@ async function answer(env,message,chat){
  if(!games.length)return '🏒 No matching games today.\nLast Checked: '+checkedTimeET(new Date())+' ET (NHL schedule)';
  const teams=[...new Set(games.flatMap(g=>[g.away,g.home]))];
  const {results,checkedAt}=await refreshOnDemand(env,date,teams);
+ if(cmd.type==='COMBOS')return comboReply(games,results,cmd);
  if(cmd.type==='TEAM'){
   const item=results.get(cmd.team);
   const stamp='\nLast Checked: '+checkedTimeET(checkedAt)+' ET (Daily Faceoff)';
@@ -328,7 +370,7 @@ export default {
    }
    const linked=await env.DB.prepare('SELECT account_key FROM telegram_accounts WHERE chat_id=?').bind(chat).first();
    if(!linked&&!chats(env).includes(chat))return new Response('OK');
-   ctx.waitUntil((async()=>{try{await telegram(env,chat,await answer(env,m.text,chat))}catch(e){console.error('Command error',String(e))}})());
+   ctx.waitUntil((async()=>{try{const reply=await answer(env,m.text,chat);for(const part of [reply].flat())await telegram(env,chat,part)}catch(e){console.error('Command error',String(e))}})());
    return new Response('OK');
   }
   if(u.pathname==='/admin/tick'&&req.method==='POST'){
