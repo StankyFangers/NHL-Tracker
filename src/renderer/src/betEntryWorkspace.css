@@ -143,3 +143,13 @@
 .guidedManualWager button { width: 100%; }
 .guidedManualWager small { display: block; margin-top: 6px; }
 @media(max-width: 500px) { .guidedManualFields { grid-template-columns: 1fr; } }
+
+.entryBulkDialog.guidedEntryDialog.guidedEntryTrio { width: min(1460px, 100%); }
+.guidedEntryTrio .guidedEntryLayout { grid-template-columns: minmax(0, 1.8fr) minmax(335px, 1fr); }
+.guidedSkaterCards {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+ gap: 8px;
+}
+.guidedSkaterCards > section { min-width: 0; }
+@media(max-width: 900px) { .guidedEntryTrio .guidedEntryLayout { grid-template-columns: minmax(0, 1fr); } }
