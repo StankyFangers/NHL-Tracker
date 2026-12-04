@@ -27,7 +27,7 @@ export type KalshiJobContext={
  assertActive:()=>void
  update:(patch:Partial<KalshiJobState>)=>void
 }
-export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Promise<void>){
+export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Promise<void>,{notify=true}={}){
  if(current||state[kind].busy)return false
  const id=++sequence
  current={kind,id}
@@ -49,12 +49,12 @@ export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Prom
    function reportResearch(message:string){
     if(sequence===id)change(kind,{msg:state[kind].msg+' '+message})
    }
-   safeNotify('Kalshi '+(kind==='history'?'Historical':'Daily')+' Sync finished',state[kind].msg||'Return to NHL Tracker to review the results.')
+   if(notify)safeNotify('Kalshi '+(kind==='history'?'Historical':'Daily')+' Sync finished',state[kind].msg||'Return to NHL Tracker to review the results.')
   }catch(e:any){
    if(!active())return
    const msg='Kalshi sync failed: '+String(e?.message||e)
    change(kind,{busy:false,phase:'error',msg})
-   safeNotify('Kalshi Sync failed',msg)
+   if(notify)safeNotify('Kalshi Sync failed',msg)
   }finally{if(active())current=null}
  })()
  return true
