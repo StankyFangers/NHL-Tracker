@@ -2561,7 +2561,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    <div className="entryResearchContent" role="tabpanel">{game?<PregameComboAnalyzer strategyOverride={strategyOverrides[strategyKey(game.id)]} onStrategyChange={value=>changeStrategy(value,strategyKey(game.id))} accountKey={accountKey} unitSize={unitSize} game={game} bets={bets} slateDate={date} onRebet={b=>append(b.legs)} onBatch={bs=>{if(bs[0])append(bs[0].legs)}} onAddLegs={append} slateLines={slateDfo[team||abbr(game.awayTeam)]} confirmedOnly={research==='CONFIRMED'} onShowProjected={()=>setResearch('COMBOS')} entryTab={research==='CONFIRMED'?'COMBOS':research} active={active} entryTeam={team||abbr(game.awayTeam)} onEntryTeamChange={setTeam}/>:(research==='CONFIRMED'||research==='COMBOS')&&visible.length>0?visible.flatMap(g=>[abbr(g.awayTeam),abbr(g.homeTeam)].map(t=><PregameComboAnalyzer key={g.id+'-'+t} overview strategyOverride={strategyOverrides[strategyKey(g.id)]} onStrategyChange={value=>changeStrategy(value,strategyKey(g.id))} accountKey={accountKey} unitSize={unitSize} game={g} bets={bets} slateDate={date} entryTeam={t} entryTab="COMBOS" active={false} slateLines={slateDfo[t]} confirmedOnly={research==='CONFIRMED'} onShowProjected={()=>{setSelected(String(g.id));setTeam(t);setResearch('COMBOS')}} onAddLegs={append} onRebet={b=>append(b.legs)} onBatch={bs=>{if(bs[0])append(bs[0].legs)}}/>)):<div className="comboEmpty">No visible games on this date. Choose a slate date above.</div>}</div>
    </section>
   </div>
-  {guided&&<div className="entryBulkBackdrop"><section role="dialog" aria-label="Guided bet entry" className="entryBulkDialog guidedEntryDialog" onKeyDown={e=>{
+  {guided&&<div className="entryBulkBackdrop"><section role="dialog" aria-label="Guided bet entry" className={`entryBulkDialog guidedEntryDialog${guidedSeed?.legs.length===3?" guidedEntryTrio":""}`} onKeyDown={e=>{
    if((e.code!=='Space'&&e.key!=='Enter')||!guidedSeed||guidedSaving||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
    const target=e.target as HTMLElement
    if(target.closest('form,input,select,textarea,summary,a,[contenteditable]'))return
@@ -2591,10 +2591,10 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
      </tbody></table>
     </section>
     {!guidedData&&<small role="status">Loading skater and goalie stats…</small>}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(185px,1fr))',gap:8}}>
+    <div className="guidedSkaterCards">
      {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:'8px 11px',background:'#112c3d',borderRadius:8}}>
       <strong style={{display:'block',textAlign:'center',marginBottom:5}}>{leg.player}</strong>
-      <div style={{display:'grid',gridTemplateColumns:'max-content max-content',justifyContent:'center',alignItems:'baseline',gap:'3px 10px',fontVariantNumeric:'tabular-nums'}}>
+      <div style={{display:'grid',gridTemplateColumns:'max-content minmax(0,max-content)',justifyContent:'center',alignItems:'baseline',overflowWrap:'anywhere',gap:'3px 8px',fontVariantNumeric:'tabular-nums'}}>
        <b style={{textAlign:'right'}}>L5</b><span>{skaterGuideStats(stats?.l5)}</span>
        <b style={{textAlign:'right'}}>Season</b><span>{skaterGuideStats(stats?.season)}</span>
       </div>
