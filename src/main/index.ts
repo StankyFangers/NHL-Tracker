@@ -87,7 +87,13 @@ async function dfoPlayerStats(team:string,names:string[]){
    const valid=recent.map((row:any)=>({ga:number(row.goalsAgainst),sa:number(row.shotsAgainst),seconds:toSeconds(row.toi??row.timeOnIce)}))
    const ga=valid.reduce((n:number,row:any)=>n+(row.ga??0),0),sa=valid.reduce((n:number,row:any)=>n+(row.sa??0),0),seconds=valid.reduce((n:number,row:any)=>n+(row.seconds??0),0)
    const season=goalieSeasonById.get(id)
-   out[display.toLowerCase()]={playerId:id,goalie:{
+   const appearances=allGames.flatMap((row:any)=>{
+    const gameId=Number(row?.gameId)
+    const team=String(row?.teamAbbrev?.default??row?.teamAbbrev??'').trim().toUpperCase()
+    const opponent=String(row?.opponentAbbrev?.default??row?.opponentAbbrev??'').trim().toUpperCase()
+    return Number.isInteger(gameId)&&gameId>0?[{gameId:String(gameId),team,opponent}]:[]
+   })
+   out[display.toLowerCase()]={playerId:id,goalie:{appearances,
     l5:{gaa:seconds>0&&valid.every((row:any)=>row.ga!==null&&row.seconds!==null)?ga*3600/seconds:null,savePct:sa>0&&valid.every((row:any)=>row.sa!==null&&row.ga!==null)?(sa-ga)/sa:null},
     season:{gaa:number(season?.goalsAgainstAverage??season?.gaa),savePct:number(season?.savePercentage??season?.savePctg??season?.svPct)}
    }}
