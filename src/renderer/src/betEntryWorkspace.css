@@ -240,9 +240,11 @@
  max-width: 100%;
  margin-inline: auto;
  border-collapse: collapse;
- font-size: 12px;
+ font-size: 15px;
  font-variant-numeric: tabular-nums;
 }
-.guidedSkaterStats :is(th,td) { padding: 2px 4px; text-align: center; white-space: nowrap; }
-.guidedSkaterStats thead th { color: #b5cbd6; font-size: 10px; }
+.guidedSkaterStats :is(th,td) { padding: 2px 6px; text-align: center; white-space: nowrap; }
+.guidedSkaterStats thead th { color: #b5cbd6; font-size: 13px; }
 .guidedSkaterStats th[scope="row"] { text-align: right; padding-right: 6px; }
+
+.guidedSkaterCards > section > strong { font-size: 17px; }
