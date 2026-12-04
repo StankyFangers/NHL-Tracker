@@ -117,8 +117,8 @@
 .entrySlip .betSlipHeaderDate .slate-day-controls input{width:142px;min-width:142px}
 @media(max-width:790px){.entrySlip .betSlipHeaderDate .slate-day-controls input{width:126px;min-width:126px}}
 
-.entryBulkDialog.guidedEntryDialog { width: min(1460px, 100%); }
-.guidedEntryLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, .72fr); gap: 18px; padding: 14px 18px; }
+.entryBulkDialog.guidedEntryDialog { width: min(1160px, 100%); }
+.guidedEntryLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(335px, .78fr); gap: 18px; padding: 14px 18px; }
 .guidedEntryDetails { display: grid; gap: 12px; min-width: 0; }
 .guidedStrategyChart { align-self: start; padding: 14px; border: 1px solid #3b6279; border-radius: 8px; background: #102437; }
 .guidedStrategyChart h3 { margin: 0 0 6px; }
