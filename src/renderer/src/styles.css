@@ -1512,5 +1512,21 @@ button.kalshiToolbarSync:disabled { opacity: .58; }
  font-variant-numeric: tabular-nums;
 }
 
-.scoreboardTop .trackerToolbarVerify { display: grid; gap: 3px; flex-shrink: 0; text-align: center; }
-.scoreboardTop .trackerToolbarVerify .verifyButton { min-height: 32px; white-space: nowrap; }
+.scoreboardTop .trackerToolbarVerify { position: relative; display: flex; flex-shrink: 0; }
+.scoreboardTop .trackerToolbarVerify button.verifyButton {
+ height: 32px;
+ min-height: 32px;
+ padding: 0 10px;
+ font-size: 10px;
+ line-height: 1;
+ white-space: nowrap;
+}
+.trackerToolbarVerifyStatus {
+ position: absolute;
+ width: 1px;
+ height: 1px;
+ overflow: hidden;
+ clip-path: inset(50%);
+ white-space: nowrap;
+}
+.betsTop .nightBar .runningPnlToggle > b:not(.good):not(.bad) { color: #fff; }
