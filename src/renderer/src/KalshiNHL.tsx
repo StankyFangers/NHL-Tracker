@@ -30,10 +30,20 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
  {mode==='history'&&<KalshiHistoricalImporter bets={bets} setBets={setBets} unitSize={unitSize} canSave={canSave}/>}</section>
 }
 export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo,games,canSave,toolbar=false}:{date:string;selectedSlate:string;bets:any[];setBets:any;unitSize:number;slateDfo:Record<string,any>;games:any[];canSave:boolean;toolbar?:boolean}){
- const [toolbarPanel,setToolbarPanel]=useState<'error'|'review'|null>(null)
+ const [toolbarPanel,setToolbarPanel]=useState<'history'|'review'|null>(null)
  const job=useKalshiJob('daily')
  const {busy,preview,skipDetails}=job as typeof job & {preview:{date:string;items:Candidate[];skipped:number;orders:number}|null;skipDetails:{id:string;reason:string;description:string}[]}
  const msg=job.msg
+ const [visibleResult,setVisibleResult]=useState<number|null>(null)
+ useEffect(()=>{
+  if(!toolbar||job.finishedAt===null)return
+  const remaining=10000-(Date.now()-job.finishedAt)
+  if(remaining<=0)return
+  setVisibleResult(job.finishedAt)
+  const timeout=window.setTimeout(()=>setVisibleResult(null),remaining)
+  return ()=>window.clearTimeout(timeout)
+ },[toolbar,job.finishedAt])
+ const timestamp=job.finishedAt===null?'':new Date(job.finishedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})
  const sync=()=>startKalshiJob('daily',async ctx=>{
 
    const easternParts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
@@ -139,7 +149,7 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
    return additions.length?[...old,...additions]:old
   })
   clearKalshiFlags(preview.items.map(c=>c.id))
-  setKalshiJobStatus('daily','Import submitted · '+newBets.length+' eligible Kalshi wager'+(newBets.length===1?'':'s')+' · '+preview.skipped+' skipped or already logged. Check Bet Tracker and cloud save status. Imported wagers begin PENDING.',null)
+  setKalshiJobStatus('daily','Import submitted · '+newBets.length+' eligible Kalshi wager'+(newBets.length===1?'':'s')+' · '+preview.skipped+' skipped or already logged. Check Bet Tracker and cloud save status. Imported wagers begin PENDING.',null,preview.items.map(c=>c.legs.map(l=>l.player+' '+l.qty+'+ '+l.stat).join(' + ')))
  }
  const syncDetails=<>
   {!toolbar&&<button style={button} disabled={busy||!canSave} onClick={sync}>{busy?'↻ Syncing Today’s Kalshi Bets…':'↻ Sync Today’s Kalshi Bets'}</button>}
@@ -176,23 +186,28 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  if(!toolbar)return <div style={{padding:'8px 16px',textAlign:'center'}}>{syncDetails}</div>
  const failed=job.phase==='error'
  const needsReview=job.phase==='done'&&!!preview
- const showError=failed&&toolbarPanel==='error'
+ const showHistory=toolbarPanel==='history'
  const showReview=needsReview&&toolbarPanel==='review'
  const status=busy?'Syncing…':job.phase==='done'?'✓ Sync Successful':job.phase==='cancelled'?'Sync Cancelled':''
  const detailButton:CSSProperties={background:'transparent',border:0,padding:0,fontSize:11,fontWeight:700,cursor:'pointer',textDecoration:'underline',whiteSpace:'nowrap'}
  return <div style={{position:'relative',display:'flex',alignItems:'center',gap:8}}>
-  {status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}</span>}
-  {failed&&<button type="button" style={{...detailButton,color:'#ff9eaa'}} aria-expanded={showError}
-   onClick={()=>setToolbarPanel(showError?null:'error')}>Sync Error</button>}
+  {(busy||visibleResult!==null)&&status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}{!busy&&timestamp?' · '+timestamp:''}</span>}
+  <button type="button" style={{...detailButton,color:failed&&visibleResult!==null?'#ff9eaa':'#a5dfff'}} aria-expanded={showHistory}
+   onClick={()=>setToolbarPanel(showHistory?null:'history')}>{failed&&visibleResult!==null?'Sync Error · '+timestamp:'Sync History'}</button>
   {needsReview&&<button type="button" style={{...detailButton,color:'#a5dfff'}} aria-expanded={showReview}
    onClick={()=>setToolbarPanel(showReview?null:'review')}>Review Imports</button>}
   <button type="button" className="kalshiToolbarSync"
    title={selectedSlate!==date?'Select today’s slate to sync Kalshi wagers':undefined}
    disabled={!canSave||selectedSlate!==date||busy||needsReview}
    onClick={()=>{setToolbarPanel(null);sync()}}>SYNC KALSHI</button>
-  {(showError||showReview)&&<div style={{...wrapper,position:'absolute',zIndex:100,right:0,top:'calc(100% + 8px)',width:'min(480px, 85vw)',maxHeight:'70vh',overflowY:'auto',background:'#101e29',boxShadow:'0 8px 24px #0009'}}>
+  {(showHistory||showReview)&&<div style={{...wrapper,position:'absolute',zIndex:100,right:0,top:'calc(100% + 8px)',width:'min(480px, 85vw)',maxHeight:'70vh',overflowY:'auto',background:'#101e29',boxShadow:'0 8px 24px #0009'}}>
    <button type="button" onClick={()=>setToolbarPanel(null)} style={{float:'right'}} aria-label="Close Kalshi sync details">×</button>
-   {showError?<p role="alert" style={{margin:'6px 24px 6px 0',color:'#ff9eaa',overflowWrap:'anywhere'}}>{msg}</p>:syncDetails}
+   {showHistory?<div style={{textAlign:'left',overflowWrap:'anywhere'}}>
+    <strong>Latest Kalshi Sync{timestamp?' · '+timestamp:''}</strong>
+    <p>{msg||'No sync results yet.'}</p>
+    {job.lastImports.length>0&&<><strong>Last batch submitted for import</strong>
+     <ul>{job.lastImports.map((name,i)=><li key={i}>{name}</li>)}</ul></>}
+   </div>:syncDetails}
   </div>}
  </div>
 }
