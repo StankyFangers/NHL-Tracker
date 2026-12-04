@@ -153,3 +153,15 @@
 }
 .guidedSkaterCards > section { min-width: 0; }
 @media(max-width: 900px) { .guidedEntryTrio .guidedEntryLayout { grid-template-columns: minmax(0, 1fr); } }
+
+.guidedEntryDetails table.guidedStatsTable {
+ width: min(100%, 410px);
+ margin-inline-start: auto;
+ font-variant-numeric: tabular-nums;
+}
+.guidedEntryDetails table.guidedStatsTable :is(th,td) {
+ padding: 4px 10px;
+ text-align: right;
+}
+.guidedEntryDetails table.guidedStatsTable :is(th,td):first-child { width: 42%; }
+.guidedEntryDetails table.guidedStatsTable :is(th,td):not(:first-child) { text-align: right; }
