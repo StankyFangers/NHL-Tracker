@@ -165,3 +165,21 @@
 }
 .guidedEntryDetails table.guidedStatsTable :is(th,td):first-child { width: 42%; text-align: right; }
 .guidedEntryDetails table.guidedStatsTable :is(th,td):not(:first-child) { text-align: center; }
+
+.guidedEntryDetails table.guidedStatsTable[aria-label="Opposing goalie stats"] {
+ width: 100%;
+ max-width: 340px;
+}
+.guidedStatsTable[aria-label="Opposing goalie stats"] tr {
+ display: grid;
+ grid-template-columns: minmax(0,1fr) 66px 66px minmax(0,1fr);
+ align-items: baseline;
+}
+.guidedEntryDetails table.guidedStatsTable[aria-label="Opposing goalie stats"] :is(th,td) {
+ padding: 2px 4px;
+}
+.guidedEntryDetails table.guidedStatsTable[aria-label="Opposing goalie stats"] :is(th,td):first-child {
+ width: auto;
+ padding-right: 8px;
+ white-space: nowrap;
+}
