@@ -181,7 +181,7 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  </>
  if(!toolbar)return <div style={{padding:'8px 16px',textAlign:'center'}}>{syncDetails}</div>
  return <div style={{position:'relative'}}>
-  <button type="button" className="nhl1815AllGamesButton kalshiToolbarSync" aria-expanded={showToolbarStatus}
+  <button type="button" className="kalshiToolbarSync" aria-expanded={showToolbarStatus}
    title={selectedSlate!==date?'Select today’s slate to sync Kalshi wagers':undefined}
    disabled={!canSave||selectedSlate!==date||busy}
    onClick={()=>{
