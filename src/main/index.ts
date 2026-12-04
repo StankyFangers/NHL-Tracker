@@ -124,6 +124,43 @@ async function goalieAverageToi(team:string,names:string[]){
  }
  return result;
 }
+type GoalieForm = {gaa:number|null;savePct:number|null}
+const goalieFormCache=new Map<string,Promise<GoalieForm|null>>()
+function historicalGoalieForm(gameId:number, team:string, date:string){
+ const key=gameId+':'+team+':'+date
+ const existing=goalieFormCache.get(key)
+ if(existing)return existing
+ const job=(async()=>{
+  const box=await nhlJson('/gamecenter/'+gameId+'/boxscore')
+  const side=box.awayTeam?.abbrev===team?'awayTeam':box.homeTeam?.abbrev===team?'homeTeam':null
+  if(!side)return null
+  const starters=(box.playerByGameStats?.[side]?.goalies??[]).filter((goalie:any)=>goalie.starter===true)
+  if(starters.length!==1)return null
+  const playerId=Number(starters[0].playerId)
+  if(!Number.isInteger(playerId)||playerId<=0)return null
+  const year=Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0)
+  const log=await nhlJson('/player/'+playerId+'/game-log/'+year+(year+1)+'/2')
+  const rows=(log?.gameLog??[]).filter((row:any)=>typeof row.gameDate==='string'&&row.gameDate<date)
+   .sort((a:any,b:any)=>b.gameDate.localeCompare(a.gameDate)).slice(0,5)
+  if(rows.length<5)return null
+  const read=(value:unknown)=>value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value)
+  const sample=rows.map((row:any)=>({
+   ga:read(row.goalsAgainst),sa:read(row.shotsAgainst),
+   seconds:typeof row.toi==='string'&&/^\d+:\d{2}(?::\d{2})?$/.test(row.toi)?row.toi.split(':').reduce((sum:number,part:string)=>sum*60+Number(part),0):null
+  }))
+  const ga=sample.reduce((sum:number,row:any)=>sum+(row.ga??0),0)
+  const sa=sample.reduce((sum:number,row:any)=>sum+(row.sa??0),0)
+  const seconds=sample.reduce((sum:number,row:any)=>sum+(row.seconds??0),0)
+  return {
+   gaa:seconds>0&&sample.every((row:any)=>row.ga!==null&&row.seconds!==null)?ga*3600/seconds:null,
+   savePct:sa>0&&sample.every((row:any)=>row.sa!==null&&row.ga!==null)?(sa-ga)/sa:null
+  }
+ })().catch(()=>{goalieFormCache.delete(key);return null})
+ if(goalieFormCache.size>=256){const oldest=goalieFormCache.keys().next().value;if(oldest)goalieFormCache.delete(oldest)}
+ goalieFormCache.set(key,job)
+ return job
+}
+
 async function nhlJson(path: string) {
   const response = await fetch(`${NHL}${path}`, {
     headers: { 'User-Agent': 'NHL-Tracker/1.0.0', Accept: 'application/json' },
@@ -178,6 +215,10 @@ app.whenReady().then(() => {
     const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' })
     if (!response.ok) throw new Error(`NHL shiftcharts failed: ${response.status}`)
     return response.json()
+  })
+  ipcMain.handle('nhl:historicalGoalieForm', async (_e, gameId:number, team:string, date:string)=>{
+   if(!Number.isInteger(gameId)||gameId<=0||typeof team!=='string'||!/^[A-Z]{2,3}$/.test(team)||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null
+   return historicalGoalieForm(gameId,team,date)
   })
   ipcMain.handle('nhl:boxscore', async (_e, gameId: number) => nhlJson(`/gamecenter/${gameId}/boxscore`))
   ipcMain.handle('nhl:roster', async (_e, team: string) => nhlJson(`/roster/${encodeURIComponent(team)}/current`))
