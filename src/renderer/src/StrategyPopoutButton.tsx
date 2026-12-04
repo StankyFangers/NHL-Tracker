@@ -30,30 +30,37 @@ const popupStyles = `
 
 type Combo = Pick<ResearchCombo,'players'|'forwardLine'|'ppUnit'>
 
-function ComboGuide({combo,profile,unitSize}:{combo:Combo;profile:ResearchProfile;unitSize:number}) {
+export function ComboGuide({combo,profile,unitSize,showTitle=true}:{combo:Combo;profile:ResearchProfile;unitSize:number;showTitle?:boolean}) {
  const unitCents = Math.round(unitSize * 100)
  const money = (cents:number) => '$' + (cents / 100).toFixed(2)
- const rows:{from:number;through:number|null;units:number}[] = []
+ const rows:{from:number;through:number|null;oddsOver:number|null;oddsThrough:number|null;units:number}[] = []
  let from = 0
+ let oddsOver:number|null = null
  for (const cap of [100,150,200,300,Infinity]) {
   const category = classifyResearch({...combo,odds:cap===Infinity?301:cap})
   if (category==='UNKNOWN') return <p>No strategy rule for this combo.</p>
   const through = Number.isFinite(cap)?Math.floor(unitCents*(100+cap)/100):null
   const units = RULES[category][profile]
   const previous = rows[rows.length-1]
-  if (previous && previous.units===units) previous.through=through
-  else rows.push({from,through,units})
+  const oddsThrough=Number.isFinite(cap)?cap:null
+  if (previous && previous.units===units){previous.through=through;previous.oddsThrough=oddsThrough}
+  else rows.push({from,through,oddsOver,oddsThrough,units})
+  oddsOver=oddsThrough
   if (through!==null) from=through+1
  }
  function range(from:number,through:number|null) {
   if (!from) return through===null?'Any payout':money(through)+' or less'
   return through===null?money(from)+' or more':money(from)+' – '+money(through)
  }
+ function oddsRange(over:number|null,through:number|null){
+  if(over===null)return through===null?'Any odds':'+'+through+' or shorter'
+  return through===null?'Above +'+over:'+'+(over+1)+' to +'+through
+ }
  return <>
-  <h2>{combo.players.join(' + ')}</h2>
+  {showTitle&&<h2>{combo.players.join(' + ')}</h2>}
   <p>FL{combo.forwardLine} · PP{combo.ppUnit} · {combo.players.length===3?'Trio':'Duo'}</p>
-  {unitCents>0?<table><thead><tr><th>Kalshi payout on 1u ({money(unitCents)})</th><th>Wager</th></tr></thead>
-   <tbody>{rows.map(row=><tr key={row.from}><td>{range(row.from,row.through)}</td><td><strong>{row.units?row.units+'u ('+money(Math.round(unitCents*row.units))+')':'SKIP'}</strong></td></tr>)}</tbody></table>
+  {unitCents>0?<table><thead><tr><th>Kalshi payout on 1u ({money(unitCents)})</th><th>American odds</th><th>Wager</th></tr></thead>
+   <tbody>{rows.map(row=><tr key={row.from}><td>{range(row.from,row.through)}</td><td>{oddsRange(row.oddsOver,row.oddsThrough)}</td><td><strong>{row.units?row.units+'u ('+money(Math.round(unitCents*row.units))+')':'SKIP'}</strong></td></tr>)}</tbody></table>
    :<p>Set your unit size to see payout ranges.</p>}
  </>
 }
