@@ -4,9 +4,10 @@ import {syncResearch} from './comboResearchSync'
 
 export type KalshiKind='daily'|'history'
 export type KalshiJobState={
+ finishedAt:number|null;lastImports:string[]
  busy:boolean;msg:string;preview:any;skipDetails:any[];failures:any[];phase:'idle'|'running'|'done'|'cancelled'|'error'
 }
-const initial=():KalshiJobState=>({busy:false,msg:'',preview:null,skipDetails:[],failures:[],phase:'idle'})
+const initial=():KalshiJobState=>({finishedAt:null,lastImports:[],busy:false,msg:'',preview:null,skipDetails:[],failures:[],phase:'idle'})
 const state:Record<KalshiKind,KalshiJobState>={daily:initial(),history:initial()}
 const listeners=new Set<()=>void>()
 let current:{kind:KalshiKind;id:number}|null=null
@@ -41,7 +42,7 @@ export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Prom
   try{
    await task(ctx)
    if(!active())return
-   change(kind,{busy:false,phase:'done'})
+   change(kind,{busy:false,phase:'done',finishedAt:Date.now()})
    void Promise.resolve().then(()=>syncResearch()).then(
     result=>reportResearch('Combo Research synced · '+result.received+' rows received.'),
     ()=>reportResearch('Combo Research unavailable. Retry with Sync Cloud in Combo Research.')
@@ -53,7 +54,7 @@ export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Prom
   }catch(e:any){
    if(!active())return
    const msg='Kalshi sync failed: '+String(e?.message||e)
-   change(kind,{busy:false,phase:'error',msg})
+   change(kind,{busy:false,phase:'error',msg,finishedAt:Date.now()})
    if(notify)safeNotify('Kalshi Sync failed',msg)
   }finally{if(active())current=null}
  })()
@@ -64,15 +65,15 @@ export function cancelKalshiJob(){
  const kind=current.kind
  current=null
  try{void (window as any).nhlTracker?.kalshiCancel?.()?.catch?.(()=>{})}catch{/* Cancel locally regardless of IPC availability. */}
- change(kind,{busy:false,phase:'cancelled',preview:null,msg:'Sync cancelled. No scan results were imported. Any in-flight API request may finish, but its results will be ignored.'})
+ change(kind,{busy:false,phase:'cancelled',finishedAt:Date.now(),preview:null,msg:'Sync cancelled. No scan results were imported. Any in-flight API request may finish, but its results will be ignored.'})
 }
 export function dismissKalshiPreview(kind:KalshiKind,msg:string){
  if(state[kind].busy)return
  change(kind,{preview:null,msg})
 }
-export function setKalshiJobStatus(kind:KalshiKind,msg:string,preview?:any){
+export function setKalshiJobStatus(kind:KalshiKind,msg:string,preview?:any,lastImports?:string[]){
  if(state[kind].busy)return
- change(kind,preview===undefined?{msg}:{msg,preview})
+ change(kind,{msg,...(preview===undefined?{}:{preview}),...(lastImports?{lastImports}:{})})
 }
 export function KalshiSyncActivity({onOpen}:{onOpen:(kind:KalshiKind)=>void}){
  const daily=useKalshiJob('daily'),history=useKalshiJob('history')
