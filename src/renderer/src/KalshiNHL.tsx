@@ -29,10 +29,17 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
  {mode==='settings'&&msg&&<p role="status" style={{padding:10,background:'#173441',borderRadius:6}}>{msg}</p>}
  {mode==='history'&&<KalshiHistoricalImporter bets={bets} setBets={setBets} unitSize={unitSize} canSave={canSave}/>}</section>
 }
-export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo,games,canSave}:{date:string;selectedSlate:string;bets:any[];setBets:any;unitSize:number;slateDfo:Record<string,any>;games:any[];canSave:boolean}){
+export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo,games,canSave,toolbar=false}:{date:string;selectedSlate:string;bets:any[];setBets:any;unitSize:number;slateDfo:Record<string,any>;games:any[];canSave:boolean;toolbar?:boolean}){
+ const [showToolbarStatus,setShowToolbarStatus]=useState(false)
  const job=useKalshiJob('daily')
  const {busy,preview,skipDetails}=job as typeof job & {preview:{date:string;items:Candidate[];skipped:number;orders:number}|null;skipDetails:{id:string;reason:string;description:string}[]}
  const msg=job.msg
+ const scanComplete=msg.startsWith('No new wagers')
+ useEffect(()=>{
+  if(!toolbar||!showToolbarStatus||busy||preview||!scanComplete)return
+  const timer=window.setTimeout(()=>setShowToolbarStatus(false),5500)
+  return ()=>window.clearTimeout(timer)
+ },[toolbar,showToolbarStatus,busy,preview,scanComplete])
  const sync=()=>startKalshiJob('daily',async ctx=>{
 
    const easternParts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
@@ -140,8 +147,8 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
   clearKalshiFlags(preview.items.map(c=>c.id))
   setKalshiJobStatus('daily','Import submitted · '+newBets.length+' eligible Kalshi wager'+(newBets.length===1?'':'s')+' · '+preview.skipped+' skipped or already logged. Check Bet Tracker and cloud save status. Imported wagers begin PENDING.',null)
  }
- return <div style={{padding:'8px 16px',textAlign:'center'}}>
-  <button style={button} disabled={busy||!canSave} onClick={sync}>{busy?'↻ Syncing Today’s Kalshi Bets…':'↻ Sync Today’s Kalshi Bets'}</button>
+ const syncDetails=<>
+  {!toolbar&&<button style={button} disabled={busy||!canSave} onClick={sync}>{busy?'↻ Syncing Today’s Kalshi Bets…':'↻ Sync Today’s Kalshi Bets'}</button>}
   {busy&&<button style={{...button,background:'#6a3441',marginLeft:10}} onClick={cancelKalshiJob}>Cancel Running Sync</button>}
   {msg&&<p role="status" style={{color:'#b8d4e1',margin:'8px auto',maxWidth:1000}}>{msg}</p>}
   {skipDetails.length>0&&<details style={{...wrapper,textAlign:'left',marginTop:8}}>
@@ -171,5 +178,22 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
     <button style={button} disabled={!canSave} onClick={importAll}>Import All {preview.items.length} Wager{preview.items.length===1?'':'s'}</button>
    </div>
   </section>}
+ </>
+ if(!toolbar)return <div style={{padding:'8px 16px',textAlign:'center'}}>{syncDetails}</div>
+ return <div style={{position:'relative'}}>
+  <button type="button" className="nhl1815AllGamesButton" aria-expanded={showToolbarStatus}
+   title={selectedSlate!==date?'Select today’s slate to sync Kalshi wagers':undefined}
+   disabled={!canSave||selectedSlate!==date||busy}
+   onClick={()=>{
+    setShowToolbarStatus(true)
+    if(!preview)sync()
+   }}>
+   {busy?'SYNCING…':preview?'REVIEW KALSHI':showToolbarStatus&&scanComplete?'✓ SYNC KALSHI':'SYNC KALSHI'}
+  </button>
+  {showToolbarStatus&&<div style={{...wrapper,position:'absolute',zIndex:100,right:0,top:'calc(100% + 8px)',width:'min(480px, 85vw)',maxHeight:'70vh',overflowY:'auto',background:'#101e29',boxShadow:'0 8px 24px #0009'}}>
+   <button type="button" onClick={()=>setShowToolbarStatus(false)} style={{float:'right'}} aria-label="Close Kalshi sync status">×</button>
+   <strong role="status">{busy?'Syncing Kalshi…':preview?'Sync complete · review new wagers':scanComplete?'✓ Kalshi sync complete':'Kalshi sync status'}</strong>
+   {syncDetails}
+  </div>}
  </div>
 }
