@@ -2538,6 +2538,49 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   }
   return {hits,total,games:gradedGames.size}
  },[date,guidedData,recommendation?.combo])
+ const historicalComboKey=guidedSeed?pairingKey(guidedSeed.legs.map(leg=>leg.player)):''
+ const [similarGoalieSamples,setSimilarGoalieSamples]=useState<{key:string;rows:{hit:boolean;gaa:number|null;savePct:number|null}[]}>()
+ const similarKey=JSON.stringify([date,guidedTeam,historicalComboKey])
+ const currentGoalieForm=guidedData?.goalie?.l5
+ const hasCurrentForm=Number.isFinite(currentGoalieForm?.gaa)||Number.isFinite(currentGoalieForm?.savePct)
+ useEffect(()=>{
+  if(!active||!guidedTeam||!historicalComboKey||!hasCurrentForm)return
+  let activeRequest=true
+  const grades=new Map<string,{row:ReturnType<typeof readResearchHistory>[number];outcomes:Set<string>}>()
+  for(const row of readResearchHistory()){
+   if(row.date>=date||row.team!==guidedTeam||!row.opponent||row.result==='UNVERIFIED'||pairingKey(row.players)!==historicalComboKey)continue
+   const key=String(row.gameId)
+   const group=grades.get(key)??{row,outcomes:new Set<string>()}
+   group.outcomes.add(row.result);grades.set(key,group)
+  }
+  const sample=[...grades.values()].filter(group=>group.outcomes.size===1)
+   .sort((a,b)=>b.row.date.localeCompare(a.row.date)).slice(0,12)
+  void (async()=>{
+   const rows:{hit:boolean;gaa:number|null;savePct:number|null}[]=[]
+   for(let index=0;index<sample.length&&activeRequest;index+=3){
+    const batch=await Promise.allSettled(sample.slice(index,index+3).map(async ({row})=>{
+     const stats=await window.nhlTracker.historicalGoalieForm(Number(row.gameId),row.opponent!,row.date)
+     return stats?{...stats,hit:row.result==='HIT'}:null
+    }))
+    for(const result of batch)if(result.status==='fulfilled'&&result.value)rows.push(result.value)
+   }
+   if(activeRequest)setSimilarGoalieSamples({key:similarKey,rows})
+  })()
+  return ()=>{activeRequest=false}
+ },[active,date,guidedTeam,historicalComboKey,similarKey,hasCurrentForm])
+ function similarHitRate(metric:'gaa'|'savePct',step:number,digits:number){
+  const value=currentGoalieForm?.[metric]
+  if(typeof value!=='number'||!Number.isFinite(value))return {range:'—',result:'Current L5 unavailable'}
+  const upper=(Math.ceil(value/step-1e-9)||1)*step
+  const lower=upper-step
+  const range=lower.toFixed(digits)+'–'+upper.toFixed(digits)
+  if(similarGoalieSamples?.key!==similarKey)return {range,result:'Checking history…'}
+  const matched=similarGoalieSamples.rows.filter(row=>{
+   const sample=row[metric]
+   return sample!==null&&(sample>lower||(lower===0&&sample===0))&&sample<=upper+1e-9
+  })
+  return {range,result:matched.length?formatGuideRate({hits:matched.filter(row=>row.hit).length,total:matched.length}):'No matching games'}
+ }
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
  const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
  const skaterGuideStats=(row:any)=>(row?.g??'—')+' G · '+(row?.a??'—')+' A · '+(row?.sog??'—')+' SOG · '+(row?.toi??'—')+' TOI'
@@ -2606,6 +2649,16 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
      <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
      <tr><th>Hit Rate</th><td>{formatGuideRate(recommendation.l5Hit)}</td><td>{formatGuideRate(recommendation.seasonHit)}</td></tr>
     </tbody></table>
+    <section style={{textAlign:'center'}}>
+     <strong>Hit Rate vs Similar Goalies</strong>
+     <table className="guidedStatsTable" aria-label="Hit rate vs similar goalies"><thead><tr><th>Goalie form</th><th>L5 range</th><th>Combo hit rate</th></tr></thead><tbody>
+      {([['gaa',0.25,2,'GAA'],['savePct',0.01,3,'Save %']] as const).map(([metric,step,digits,label])=>{
+       const {range,result}=similarHitRate(metric,step,digits)
+       return <tr key={metric}><th>{label}</th><td>{range}</td><td>{result}</td></tr>
+      })}
+     </tbody></table>
+     <small>Up to 12 most recent graded games for this exact combo. Each range is checked separately.</small>
+    </section>
     <section style={{padding:12,background:'#112c3d',borderRadius:8}}>
      <div style={{textAlign:'center',marginBottom:4}}>
       <small>OPPOSING GOALIE · {guidedOpponent}</small>
