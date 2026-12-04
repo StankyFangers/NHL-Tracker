@@ -127,3 +127,19 @@
 .guidedStrategyChart th,.guidedStrategyChart td { padding: 8px; border-bottom: 1px solid #304759; }
 .guidedStrategyChart th { background: #142c40; }
 @media(max-width: 900px) { .guidedEntryLayout { grid-template-columns: minmax(0,1fr); } }
+
+.guidedEntryDialog > .sectionTitle { padding: 8px 18px; align-items: center; }
+.guidedEntryLayout { gap: 16px; padding: 10px 18px 14px; }
+.guidedEntryDetails,.guidedEntrySide { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.guidedEntryDetails > div:first-child { text-align: center; }
+.guidedEntryDetails table { table-layout: fixed; border-collapse: collapse; }
+.guidedEntryDetails table :is(th,td) { padding: 2px 5px; }
+.guidedEntryDetails table :is(th,td):first-child { width: 48%; }
+.guidedEntryDetails table :is(th,td):not(:first-child) { text-align: center; }
+.guidedManualWager fieldset { min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid #3b6279; border-radius: 8px; background: #102437; }
+.guidedManualWager legend { padding: 0 6px; font-weight: 750; }
+.guidedManualFields { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(52px,.5fr) minmax(0,1fr); gap: 8px; margin-bottom: 8px; }
+.guidedManualWager :is(select,input) { min-height: 34px; padding: 5px 7px; margin-top: 3px; }
+.guidedManualWager button { width: 100%; }
+.guidedManualWager small { display: block; margin-top: 6px; }
+@media(max-width: 500px) { .guidedManualFields { grid-template-columns: 1fr; } }
