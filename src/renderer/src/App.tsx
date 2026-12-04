@@ -2575,6 +2575,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   const matched=tiers.rows.filter(row=>row.tiers.l5[metric]===tier)
   return {tier,result:matched.length?formatGuideRate({hits:matched.filter(row=>row.hit).length,total:matched.length}):'No matching games'}
  }
+ const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
  const gaaTier=tiers?.current?.l5.gaa
  const savePctTier=tiers?.current?.l5.savePct
  const matchingGoalies=gaaTier&&savePctTier?tiers?.rows.filter(row=>row.tiers.l5.gaa===gaaTier&&row.tiers.l5.savePct===savePctTier)??[]:[]
@@ -2582,7 +2583,6 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   ? gaaTier+' GAA / '+savePctTier+' Save % · '+(matchingGoalies.length?formatGuideRate({hits:matchingGoalies.filter(row=>row.hit).length,total:matchingGoalies.length}):'No matching games')
   : !guidedGoalie?.name?'Starter not listed':!tiers?'Checking history…':tiers.failed?'Goalie tiers unavailable':'Not enough goalie data'
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
- const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
  const [slipHeight,setSlipHeight]=useState(44)
  const pane=useRef<HTMLDivElement>(null),legsRef=useRef(legs);legsRef.current=legs
  const [slipBusy,setSlipBusy]=useState(false)
