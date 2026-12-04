@@ -2539,13 +2539,13 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   return {hits,total,games:gradedGames.size}
  },[date,guidedData,recommendation?.combo])
  const historicalComboKey=guidedSeed?pairingKey(guidedSeed.legs.map(leg=>leg.player)):''
- const [similarGoalieSamples,setSimilarGoalieSamples]=useState<{key:string;rows:{hit:boolean;gaa:number|null;savePct:number|null}[]}>()
- const similarKey=JSON.stringify([date,guidedTeam,historicalComboKey])
- const currentGoalieForm=guidedData?.goalie?.l5
- const hasCurrentForm=Number.isFinite(currentGoalieForm?.gaa)||Number.isFinite(currentGoalieForm?.savePct)
+ type GoalieTiers=NonNullable<Awaited<ReturnType<typeof window.nhlTracker.goalieTiers>>[number]>
+ const [goalieTierData,setGoalieTierData]=useState<{key:string;current:GoalieTiers|null;rows:{hit:boolean;tiers:GoalieTiers}[];failed:boolean}>()
+ const tierKey=JSON.stringify([date,guidedTeam,guidedOpponent,guidedGoalie?.name,historicalComboKey])
+ const tiers=goalieTierData?.key===tierKey?goalieTierData:undefined
  useEffect(()=>{
-  if(!active||!guidedTeam||!historicalComboKey||!hasCurrentForm)return
-  let activeRequest=true
+  if(!active||!guidedTeam||!guidedOpponent||!guidedGoalie?.name||!historicalComboKey)return
+  let current=true
   const grades=new Map<string,{row:ReturnType<typeof readResearchHistory>[number];outcomes:Set<string>}>()
   for(const row of readResearchHistory()){
    if(row.date>=date||row.team!==guidedTeam||!row.opponent||row.result==='UNVERIFIED'||pairingKey(row.players)!==historicalComboKey)continue
@@ -2555,31 +2555,25 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   }
   const sample=[...grades.values()].filter(group=>group.outcomes.size===1)
    .sort((a,b)=>b.row.date.localeCompare(a.row.date)).slice(0,12)
-  void (async()=>{
-   const rows:{hit:boolean;gaa:number|null;savePct:number|null}[]=[]
-   for(let index=0;index<sample.length&&activeRequest;index+=3){
-    const batch=await Promise.allSettled(sample.slice(index,index+3).map(async ({row})=>{
-     const stats=await window.nhlTracker.historicalGoalieForm(Number(row.gameId),row.opponent!,row.date)
-     return stats?{...stats,hit:row.result==='HIT'}:null
-    }))
-    for(const result of batch)if(result.status==='fulfilled'&&result.value)rows.push(result.value)
-   }
-   if(activeRequest)setSimilarGoalieSamples({key:similarKey,rows})
-  })()
-  return ()=>{activeRequest=false}
- },[active,date,guidedTeam,historicalComboKey,similarKey,hasCurrentForm])
- function similarHitRate(metric:'gaa'|'savePct',step:number,digits:number){
-  const value=currentGoalieForm?.[metric]
-  if(typeof value!=='number'||!Number.isFinite(value))return {range:'—',result:'Current L5 unavailable'}
-  const upper=(Math.ceil(value/step-1e-9)||1)*step
-  const lower=upper-step
-  const range=lower.toFixed(digits)+'–'+upper.toFixed(digits)
-  if(similarGoalieSamples?.key!==similarKey)return {range,result:'Checking history…'}
-  const matched=similarGoalieSamples.rows.filter(row=>{
-   const sample=row[metric]
-   return sample!==null&&(sample>lower||(lower===0&&sample===0))&&sample<=upper+1e-9
+  void window.nhlTracker.goalieTiers([
+   {date,team:guidedOpponent,name:guidedGoalie.name},
+   ...sample.map(({row})=>({date:row.date,team:row.opponent!,gameId:Number(row.gameId)}))
+  ]).then(([goalie,...history])=>{
+   if(current)setGoalieTierData({key:tierKey,current:goalie??null,failed:false,
+    rows:history.flatMap((value,index)=>value?[{hit:sample[index].row.result==='HIT',tiers:value}]:[])})
+  },()=>{
+   if(current)setGoalieTierData({key:tierKey,current:null,rows:[],failed:true})
   })
-  return {range,result:matched.length?formatGuideRate({hits:matched.filter(row=>row.hit).length,total:matched.length}):'No matching games'}
+  return ()=>{current=false}
+ },[active,date,guidedTeam,guidedOpponent,guidedGoalie?.name,historicalComboKey,tierKey])
+ function similarHitRate(metric:'gaa'|'savePct'){
+  const tier=tiers?.current?.l5[metric]
+  if(!guidedGoalie?.name)return {tier:'—',result:'Starter not listed'}
+  if(!tiers)return {tier:'—',result:'Checking history…'}
+  if(tiers.failed)return {tier:'—',result:'Goalie tiers unavailable'}
+  if(!tier)return {tier:'—',result:'Not enough goalie data'}
+  const matched=tiers.rows.filter(row=>row.tiers.l5[metric]===tier)
+  return {tier,result:matched.length?formatGuideRate({hits:matched.filter(row=>row.hit).length,total:matched.length}):'No matching games'}
  }
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
  const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
@@ -2651,13 +2645,13 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     </tbody></table>
     <section style={{textAlign:'center'}}>
      <strong>Hit Rate vs Similar Goalies</strong>
-     <table className="guidedStatsTable" aria-label="Hit rate vs similar goalies"><thead><tr><th>Goalie form</th><th>L5 range</th><th>Combo hit rate</th></tr></thead><tbody>
-      {([['gaa',0.25,2,'GAA'],['savePct',0.01,3,'Save %']] as const).map(([metric,step,digits,label])=>{
-       const {range,result}=similarHitRate(metric,step,digits)
-       return <tr key={metric}><th>{label}</th><td>{range}</td><td>{result}</td></tr>
+     <table className="guidedStatsTable" aria-label="Hit rate vs similar goalies"><thead><tr><th>Goalie form</th><th>Opposing L5 tier</th><th>Combo hit rate</th></tr></thead><tbody>
+      {([['gaa','GAA'],['savePct','Save %']] as const).map(([metric,label])=>{
+       const {tier,result}=similarHitRate(metric)
+       return <tr key={metric}><th>{label}</th><td>{tier}</td><td>{result}</td></tr>
       })}
      </tbody></table>
-     <small>Up to 12 most recent graded games for this exact combo. Each range is checked separately.</small>
+     <small>Up to 12 most recent graded games for this exact combo. GAA and Save % tiers are checked separately.</small>
     </section>
     <section style={{padding:12,background:'#112c3d',borderRadius:8}}>
      <div style={{textAlign:'center',marginBottom:4}}>
@@ -2665,8 +2659,8 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
      </div>
      <table className="guidedStatsTable" aria-label="Opposing goalie stats"><thead><tr><th aria-label="Statistic"></th><th>L5</th><th>Season</th></tr></thead><tbody>
-      <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}</td></tr>
-      <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}</td></tr>
+      <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}{tiers?.current? ' · '+(tiers.current.l5.gaa??'Unrated'):''}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}{tiers?.current? ' · '+(tiers.current.season.gaa??'Unrated'):''}</td></tr>
+      <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}{tiers?.current? ' · '+(tiers.current.l5.savePct??'Unrated'):''}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}{tiers?.current? ' · '+(tiers.current.season.savePct??'Unrated'):''}</td></tr>
      </tbody></table>
      {guidedGoalie?.name&&recommendation.combo.forwardLine&&recommendation.combo.ppUnit&&
       <div style={{textAlign:'center',marginTop:8,paddingTop:8,borderTop:'1px solid #304759'}}>
