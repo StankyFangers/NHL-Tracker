@@ -2562,10 +2562,14 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    </section>
   </div>
   {guided&&<div className="entryBulkBackdrop"><section role="dialog" aria-label="Guided bet entry" className="entryBulkDialog guidedEntryDialog" onKeyDown={e=>{
+   if((e.code!=='Space'&&e.key!=='Enter')||!guidedSeed||guidedSaving||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
    const target=e.target as HTMLElement
-   if(e.code==='Space'&&guidedSeed&&!guidedSaving&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!target.closest('input,select,textarea,button,summary,[contenteditable]')){
-    e.preventDefault();e.stopPropagation();advanceGuided()
-   }
+   if(target.closest('form,input,select,textarea,summary,a,[contenteditable]'))return
+   const button=target.closest('button')
+   if(button&&!button.hasAttribute('data-guided-next'))return
+   e.preventDefault()
+   e.stopPropagation()
+   if(!e.repeat)advanceGuided()
   }}>
    <div className="sectionTitle"><b>BET ENTRY MODE</b><button type="button" disabled={guidedSaving} onClick={()=>setGuided(null)}>EXIT MODE</button></div>
    {guidedSeed&&recommendation?<div key={guidedSeed.id} className="guidedEntryLayout">
@@ -2596,7 +2600,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       </div>
      </section>})}
     </div>
-    <button type="button" autoFocus disabled={guidedSaving} onClick={advanceGuided}>BET ENTERED <small>· SPACE</small></button>
+    <button type="button" data-guided-next autoFocus disabled={guidedSaving} onClick={advanceGuided}>Bet Entered</button>
     </div>
     <div className="guidedEntrySide">
     <aside className="guidedStrategyChart" aria-label="Combo strategy">
