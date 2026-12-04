@@ -148,7 +148,7 @@
 .guidedEntryTrio .guidedEntryLayout { grid-template-columns: minmax(0, 1.8fr) minmax(335px, 1fr); }
 .guidedSkaterCards {
  display: grid;
- grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+ grid-template-columns: minmax(0,1fr);
  gap: 8px;
 }
 .guidedSkaterCards > section { min-width: 0; }
