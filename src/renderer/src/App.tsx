@@ -2583,7 +2583,6 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   : !guidedGoalie?.name?'Starter not listed':!tiers?'Checking history…':tiers.failed?'Goalie tiers unavailable':'Not enough goalie data'
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
  const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
- const skaterGuideStats=(row:any)=>(row?.g??'—')+' G · '+(row?.a??'—')+' A · '+(row?.sog??'—')+' SOG · '+(row?.toi??'—')+' TOI'
  const [slipHeight,setSlipHeight]=useState(44)
  const pane=useRef<HTMLDivElement>(null),legsRef=useRef(legs);legsRef.current=legs
  const [slipBusy,setSlipBusy]=useState(false)
@@ -2677,10 +2676,12 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     <div className="guidedSkaterCards">
      {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:'8px 11px',background:'#112c3d',borderRadius:8}}>
       <strong style={{display:'block',textAlign:'center',marginBottom:5}}>{leg.player}</strong>
-      <div style={{display:'grid',gridTemplateColumns:'max-content minmax(0,max-content)',justifyContent:'center',alignItems:'baseline',overflowWrap:'anywhere',gap:'3px 8px',fontVariantNumeric:'tabular-nums'}}>
-       <b style={{textAlign:'right'}}>L5</b><span>{skaterGuideStats(stats?.l5)}</span>
-       <b style={{textAlign:'right'}}>Season</b><span>{skaterGuideStats(stats?.season)}</span>
-      </div>
+      <table className="guidedSkaterStats" aria-label={leg.player+' stats'}>
+       <thead><tr><th scope="col" aria-label="Period"></th><th scope="col">G</th><th scope="col">A</th><th scope="col">SOG</th><th scope="col">Avg TOI</th></tr></thead>
+       <tbody>{([['L5',stats?.l5],['Season',stats?.season]] as const).map(([label,row])=>
+        <tr key={label}><th scope="row">{label}</th><td>{row?.g??'—'}</td><td>{row?.a??'—'}</td><td>{row?.sog??'—'}</td><td>{row?.toi??'—'}</td></tr>
+       )}</tbody>
+      </table>
      </section>})}
     </div>
     </section>
