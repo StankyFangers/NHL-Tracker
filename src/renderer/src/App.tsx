@@ -2576,7 +2576,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     <div className="guidedEntryDetails">
     <div><small>{guided.labels[guidedSeed.id]}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
     </div>
-    <table style={{textAlign:'left',width:'100%'}}><thead><tr><th>Combo history</th><th>L5</th><th>Season</th></tr></thead><tbody>
+    <table className="guidedStatsTable" aria-label="Combo history"><thead><tr><th>Combo history</th><th>L5</th><th>Season</th></tr></thead><tbody>
      <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
      <tr><th>Hit Rate</th><td>{formatGuideRate(recommendation.l5Hit)}</td><td>{formatGuideRate(recommendation.seasonHit)}</td></tr>
     </tbody></table>
@@ -2585,7 +2585,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       <small>OPPOSING GOALIE · {guidedOpponent}</small>
       <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
      </div>
-     <table aria-label="Opposing goalie stats" style={{width:'100%',maxWidth:360,margin:'0 auto',textAlign:'left'}}><thead><tr><th aria-label="Statistic"></th><th>L5</th><th>Season</th></tr></thead><tbody>
+     <table className="guidedStatsTable" aria-label="Opposing goalie stats"><thead><tr><th aria-label="Statistic"></th><th>L5</th><th>Season</th></tr></thead><tbody>
       <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}</td></tr>
       <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}</td></tr>
      </tbody></table>
