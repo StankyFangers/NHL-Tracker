@@ -26,6 +26,7 @@ import {publishConfidenceCheck} from './ConfidenceUpdates'
 import {useTeamOpportunityStats} from './useTeamOpportunityStats'
 import {setConfidenceContext,MODEL_VERSION} from './confidenceContext'
 import {useDfoStartingGoalies} from './useDfoStartingGoalies'
+import {matchupStarter} from '../../shared/dfoStartingGoalies'
 import {MatchupGoalies} from './MatchupGoalies'
 import {recordDailyCombos,gradeSavedDays,refreshComboFactors} from './automaticCombos'
 import {ConfidenceDashboard} from './ConfidenceDashboard'
@@ -2418,15 +2419,23 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   const names=seed.legs.map(leg=>leg.player)
   const key=pairingKey(names)
   const prices=new Map<string,Set<number>>()
-  function add(day:string,price:number|null|undefined){
-   if(!day||day>=seed.date||price==null||!Number.isFinite(price)||Math.abs(price)<100)return
+  const results=new Map<string,Set<boolean>>()
+  const year=Number(seed.date.slice(0,4))
+  const seasonStart=(Number(seed.date.slice(5,7))>=7?year:year-1)+'-07-01'
+  function add(day:string,price:number|null|undefined,result?:boolean){
+   if(!day||day<seasonStart||day>=seed.date)return
+   if(result!==undefined){
+    const grades=results.get(day)??new Set<boolean>()
+    grades.add(result);results.set(day,grades)
+   }
+   if(price==null||!Number.isFinite(price)||Math.abs(price)<100)return
    const values=prices.get(day)??new Set<number>()
    values.add(price);prices.set(day,values)
   }
-  for(const row of readResearchHistory())if(row.team===team&&pairingKey(row.players)===key)add(row.date,row.odds)
+  for(const row of readResearchHistory())if(row.team===team&&pairingKey(row.players)===key)add(row.date,row.odds,row.result==='HIT'?true:row.result==='MISS'?false:undefined)
   for(const bet of bets){
    if(bet.status==='VOID'||bet.voidAudit?.length||!bet.legs.every(leg=>leg.team===team&&!leg.voided&&leg.kind!=='TEAM'&&leg.side!=='UNDER'&&Number(leg.qty)===1&&canonStat(leg.stat)==='POINT'))continue
-   if(pairingKey(bet.legs.map(leg=>leg.player))===key)add(bet.date,researchWagerPrice(bet))
+   if(pairingKey(bet.legs.map(leg=>leg.player))===key)add(bet.date,researchWagerPrice(bet),bet.status==='WON'?true:bet.status==='LOST'?false:undefined)
   }
   const info=slateDfo[team||'']
   const forwardLine=(info?.forwardLines??[]).findIndex((line:string[])=>names.every(name=>line.includes(name)))+1
@@ -2434,9 +2443,38 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   const {odds,count}=lastFivePrice(prices)
   const profile=strategyOverrides[strategyKey(Number(seed.groupKey))]??strategyOverrides[strategyKey('ALL')]??savedResearchProfile(accountKey)
   const category=classifyResearch({players:names,odds,forwardLine:forwardLine||null,ppUnit})
-  return {profile,odds,count,units:category==='UNKNOWN'?undefined:RULES[category][profile]}
+  const graded=[...results].sort(([left],[right])=>right.localeCompare(left)).filter(([,grades])=>grades.size===1)
+  const hitRate=(days:typeof graded)=>days.length?100*days.filter(([,grades])=>grades.has(true)).length/days.length:null
+  const probabilities=[...prices.values()].map(values=>[...values].reduce((sum,value)=>sum+(value>0?100/(100+value):-value/(100-value)),0)/values.size)
+  const probability=probabilities.length?probabilities.reduce((sum,value)=>sum+value,0)/probabilities.length:null
+  const seasonOdds=probability===null?null:Math.round(probability>0.5?-100*probability/(1-probability):100*(1-probability)/probability)
+  return {profile,odds,count,seasonOdds,l5Hit:hitRate(graded.slice(0,5)),seasonHit:hitRate(graded),units:category==='UNKNOWN'?undefined:RULES[category][profile]}
  }
  const recommendation=guidedSeed?guidedRecommendation(guidedSeed):undefined
+ const guidedGame=games.find(match=>String(match.id)===guidedSeed?.groupKey)
+ const guidedTeam=guidedSeed?.legs[0]?.team
+ const guidedOpponent=guidedSeed?.legs[0]?.opponent
+ const guidedGoalie=guidedGame&&guidedTeam&&guidedOpponent?matchupStarter(startingGoalies.feed,date,guidedOpponent,guidedTeam,guidedGame.startTimeUTC):undefined
+ const guidedNames=JSON.stringify(guidedSeed?.legs.map(leg=>leg.player)??[])
+ const guidedStatKey=JSON.stringify([date,guidedTeam,guidedOpponent,guidedGoalie?.name,guidedNames])
+ const [guidedStats,setGuidedStats]=useState<{key:string;players:Record<string,any>;goalie:any}>()
+ useEffect(()=>{
+  if(!active||!guidedTeam||guidedNames==='[]')return
+  let current=true
+  const names:string[]=JSON.parse(guidedNames)
+  void Promise.allSettled([
+   window.nhlTracker.dfoPlayerStats(guidedTeam,names),
+   guidedOpponent&&guidedGoalie?.name?window.nhlTracker.dfoPlayerStats(guidedOpponent,[guidedGoalie.name]):Promise.resolve({})
+  ]).then(([players,goalies])=>{
+   if(current)setGuidedStats({key:guidedStatKey,players:players.status==='fulfilled'?players.value:{},
+    goalie:goalies.status==='fulfilled'&&guidedGoalie?.name?(goalies.value as Record<string,any>)[guidedGoalie.name.toLowerCase()]?.goalie:undefined})
+  })
+  return ()=>{current=false}
+ },[active,guidedStatKey,guidedNames,guidedTeam,guidedOpponent,guidedGoalie?.name])
+ const guidedData=guidedStats?.key===guidedStatKey?guidedStats:undefined
+ const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
+ const formatGuideRate=(value:number|null)=>value===null?'—':value.toFixed(0)+'%'
+ const skaterGuideStats=(row:any)=>(row?.g??'—')+' G · '+(row?.a??'—')+' A · '+(row?.sog??'—')+' SOG · '+(row?.toi??'—')+' TOI'
  const [slipHeight,setSlipHeight]=useState(44)
  const pane=useRef<HTMLDivElement>(null),legsRef=useRef(legs);legsRef.current=legs
  const [slipBusy,setSlipBusy]=useState(false)
@@ -2484,16 +2522,38 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    </section>
   </div>
   {guided&&<div className="entryBulkBackdrop"><section role="dialog" aria-label="Guided bet entry" className="entryBulkDialog" onKeyDown={e=>{
-   if(e.key==='Escape'&&!guidedSaving){e.preventDefault();e.stopPropagation();setGuided(null)}
+   if(e.key==='Escape'&&!guidedSaving){e.preventDefault();e.stopPropagation();setGuided(null);return}
+   const target=e.target as HTMLElement
+   if(e.code==='Space'&&guidedSeed&&!guidedSaving&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!target.closest('input,select,textarea,button,summary,[contenteditable]')){
+    e.preventDefault();e.stopPropagation();advanceGuided()
+   }
   }}>
    <div className="sectionTitle"><b>BET ENTRY MODE</b><button type="button" disabled={guidedSaving} onClick={()=>setGuided(null)}>EXIT MODE</button></div>
-   {guidedSeed&&recommendation?<div key={guidedSeed.id}>
-    <div style={{padding:'10px 18px'}}>
-     <strong>{guidedSeed.legs[0].team} · {guided.labels[guidedSeed.id]}</strong>
-     <p>{recommendation.profile}u strategy · {recommendation.units===undefined?'No recommendation':recommendation.units===0?'SKIP':recommendation.units+'u recommended'} · L5 average odds {recommendation.odds===null?'unavailable':(recommendation.odds>0?'+':'')+recommendation.odds} ({recommendation.count}/5 priced games)</p>
-     <button type="button" disabled={guidedSaving} onClick={advanceGuided}>DONE / NEXT COMBO</button>
+   {guidedSeed&&recommendation?<div key={guidedSeed.id} style={{padding:'14px 18px',display:'grid',gap:12}}>
+    <div><small>{guided.labels[guidedSeed.id]}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
+     <strong>{recommendation.profile}u strategy · {recommendation.units===undefined?'No recommendation':recommendation.units===0?'SKIP':recommendation.units+'u recommended'}</strong>
     </div>
-    <BatchPairEntry key={guidedSeed.id} seeds={[guidedSeed]} date={guided.date} games={games} unitSize={unitSize} setBets={setBets} initialUnits={recommendation.units} onBusy={setGuidedSaving} onDone={advanceGuided}/>
+    <table style={{textAlign:'left',width:'100%'}}><thead><tr><th>Combo history</th><th>L5</th><th>Season</th></tr></thead><tbody>
+     <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
+     <tr><th>Hit Rate</th><td>{formatGuideRate(recommendation.l5Hit)}</td><td>{formatGuideRate(recommendation.seasonHit)}</td></tr>
+    </tbody></table>
+    <section style={{padding:12,background:'#112c3d',borderRadius:8}}>
+     <small>OPPOSING GOALIE · {guidedOpponent}</small>
+     <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
+     <table style={{textAlign:'left',width:'100%'}}><thead><tr><th>Goalie stats</th><th>L5</th><th>Season</th></tr></thead><tbody>
+      <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}</td></tr>
+      <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}</td></tr>
+     </tbody></table>
+    </section>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(185px,1fr))',gap:8}}>
+     {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:10,background:'#112c3d',borderRadius:8}}>
+      <strong>{leg.player}</strong><div>L5 · {skaterGuideStats(stats?.l5)}</div><div>Season · {skaterGuideStats(stats?.season)}</div>
+     </section>})}
+    </div>
+    <button type="button" autoFocus disabled={guidedSaving} onClick={advanceGuided}>BET ENTERED <small>· SPACE</small></button>
+    <details><summary>Log wager in Tracker</summary>
+     <BatchPairEntry key={guidedSeed.id} seeds={[guidedSeed]} date={guided.date} games={games} unitSize={unitSize} setBets={setBets} initialUnits={recommendation.units} onBusy={setGuidedSaving} onDone={advanceGuided}/>
+    </details>
    </div>:<p style={{padding:'10px 18px'}}>No more unlogged pregame combos on this slate.</p>}
   </section></div>}
   {bulkOpen&&<div className="entryBulkBackdrop"><section role="dialog" aria-modal="true" aria-label={bulkKind==='SPLIT'?'Trio wager options':'Quick Bet All Combos'} className="entryBulkDialog" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeBulk()}if(e.key==='Tab'){const controls=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(el=>!el.closest('fieldset:disabled'));const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}}}><div className="entryBulkHead"><h2>{bulkKind==='SPLIT'?'Trio Wager':'Quick Bet All Combos'}</h2><button type="button" disabled={bulkBusy} onClick={closeBulk} aria-label="Close combo batch">×</button></div>{bulkTrioDraft?<div className="entryBulkChoice"><p>{bulkTrioDraft.seeds.filter(b=>b.legs.length===3).length} trios in this batch. Keep them together or split every trio into A+B, B+C, A+C.</p><button autoFocus onClick={()=>chooseBulkTrios(false)}>KEEP TRIOS</button><button onClick={()=>chooseBulkTrios(true)}>SPLIT TRIOS INTO PAIRS</button><p>Each pair defaults to {splitTrioUnits()}u. Existing two-player combos stay unchanged.</p></div>:bulkDraft?<BatchPairEntry seeds={bulkDraft.seeds} date={bulkDraft.date} games={bulkDraft.games} unitSize={unitSize} setBets={setBets} requireAll splitTrio={bulkKind==='SPLIT'} lineupLabels={bulkDraft.labels} onBusy={setBulkBusy} onDone={()=>{setMessage(`${bulkDraft.seeds.length} combo wagers submitted for ${bulkDraft.date}.`);setBulkDraft(null);setBulkOpen(false)}}/>:trioChoice?<div className="entryBulkChoice"><p>{trioChoice.map(l=>l.player+' 1P').join(' + ')}</p><button type="button" autoFocus onClick={()=>{appendRaw(trioChoice);setTrioChoice(null);setBulkOpen(false)}}>KEEP AS TRIO</button><button type="button" onClick={splitSelectedTrio}>SPLIT INTO PAIRS</button><p>Three separate wagers: A + B, B + C, A + C. Default {Math.abs(splitTrioUnits()-0.33)<0.00001?'0.33u + 0.33u + 0.34u':`${splitTrioUnits()}u each`} · {(Math.abs(splitTrioUnits()-0.33)<0.00001?1:splitTrioUnits()*3).toFixed(2)}u total. Sportsbook and units are filled from Settings and can be changed.</p></div>:<div className="entryBulkChoice"><p>Choose combos for {date} across {bulkGames.length} visible pregame matchup{bulkGames.length===1?'':'s'}. Each listed combo becomes one 1P wager; three-player combos stay together.</p>{missingBulkTeams.length>0&&<p role="alert">Lineups are not loaded for {missingBulkTeams.join(', ')}. Close this window and use Update Lines first.</p>}<button type="button" autoFocus disabled={!!missingBulkTeams.length} onClick={()=>prepareAllCombos(false)}>ONLY CONFIRMED COMBOS</button><button type="button" disabled={!!missingBulkTeams.length} onClick={()=>prepareAllCombos(true)}>CONFIRMED + PROJECTED COMBOS</button><p>You’ll enter sportsbook, units, and odds or payout for each combo before saving.</p></div>}</section></div>}
