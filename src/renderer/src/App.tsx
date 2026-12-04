@@ -2582,7 +2582,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       <small>OPPOSING GOALIE · {guidedOpponent}</small>
       <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
      </div>
-     <table style={{textAlign:'left',width:'100%'}}><thead><tr><th>Goalie stats</th><th>L5</th><th>Season</th></tr></thead><tbody>
+     <table aria-label="Opposing goalie stats" style={{width:'100%',maxWidth:360,margin:'0 auto',textAlign:'left'}}><thead><tr><th aria-label="Statistic"></th><th>L5</th><th>Season</th></tr></thead><tbody>
       <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}</td></tr>
       <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}</td></tr>
      </tbody></table>
@@ -2591,9 +2591,9 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(185px,1fr))',gap:8}}>
      {guidedSeed.legs.map(leg=>{const stats=guidedData?.players[leg.player.toLowerCase()];return <section key={leg.player} style={{padding:'8px 11px',background:'#112c3d',borderRadius:8}}>
       <strong style={{display:'block',textAlign:'center',marginBottom:5}}>{leg.player}</strong>
-      <div style={{display:'grid',gridTemplateColumns:'54px 1fr',gap:'3px 6px',fontVariantNumeric:'tabular-nums'}}>
-       <b>L5</b><span>{skaterGuideStats(stats?.l5)}</span>
-       <b>Season</b><span>{skaterGuideStats(stats?.season)}</span>
+      <div style={{display:'grid',gridTemplateColumns:'max-content max-content',justifyContent:'center',alignItems:'baseline',gap:'3px 10px',fontVariantNumeric:'tabular-nums'}}>
+       <b style={{textAlign:'right'}}>L5</b><span>{skaterGuideStats(stats?.l5)}</span>
+       <b style={{textAlign:'right'}}>Season</b><span>{skaterGuideStats(stats?.season)}</span>
       </div>
      </section>})}
     </div>
