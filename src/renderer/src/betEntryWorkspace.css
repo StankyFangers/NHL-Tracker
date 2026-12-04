@@ -156,12 +156,12 @@
 
 .guidedEntryDetails table.guidedStatsTable {
  width: min(100%, 410px);
- margin-inline-start: auto;
+ margin-inline: auto;
  font-variant-numeric: tabular-nums;
 }
 .guidedEntryDetails table.guidedStatsTable :is(th,td) {
  padding: 4px 10px;
- text-align: right;
+ text-align: center;
 }
-.guidedEntryDetails table.guidedStatsTable :is(th,td):first-child { width: 42%; }
-.guidedEntryDetails table.guidedStatsTable :is(th,td):not(:first-child) { text-align: right; }
+.guidedEntryDetails table.guidedStatsTable :is(th,td):first-child { width: 42%; text-align: right; }
+.guidedEntryDetails table.guidedStatsTable :is(th,td):not(:first-child) { text-align: center; }
