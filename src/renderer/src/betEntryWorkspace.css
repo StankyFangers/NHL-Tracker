@@ -201,6 +201,7 @@
 .guidedGoaliePanel { gap: 4px; }
 .guidedGoaliePanel table.guidedStatsTable[aria-label="Opposing goalie stats"] { max-width: 420px; }
 .guidedGoaliePanel .guidedStatsTable tr { grid-template-columns: minmax(0,1fr) repeat(2,minmax(93px,115px)) minmax(0,1fr); }
+.guidedSkaterPanel { align-self: start; }
 .guidedSkaterPanel h3 { text-align: center; }
 .guidedEntryLayout .guidedStrategyChart { align-self: stretch; }
 .guidedManualPanel,.guidedManualWager,.guidedManualWager fieldset { min-width: 0; }
