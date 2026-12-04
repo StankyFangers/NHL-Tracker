@@ -2512,6 +2512,32 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   return ()=>{current=false}
  },[active,guidedStatKey,guidedNames,guidedTeam,guidedOpponent,guidedGoalie?.name])
  const guidedData=guidedStats?.key===guidedStatKey?guidedStats:undefined
+ const goalieComboHistory=useMemo(()=>{
+  const combo=recommendation?.combo
+  const appearances=guidedData?.goalie?.appearances as {gameId:string;team:string;opponent:string}[]|undefined
+  if(!combo?.forwardLine||!combo.ppUnit||!appearances?.length)return null
+  const gamesById=new Map(appearances.map(appearance=>[appearance.gameId,appearance]))
+  const grades=new Map<string,Set<string>>()
+  const gradedGames=new Set<string>()
+  for(const row of readResearchHistory()){
+   const appearance=gamesById.get(String(row.gameId))
+   if(!appearance||row.date>=date||row.result==='UNVERIFIED')continue
+   if(appearance.team?row.opponent!==appearance.team:!appearance.opponent||row.team!==appearance.opponent)continue
+   if(row.forwardLine!==combo.forwardLine||row.ppUnit!==combo.ppUnit||row.players.length!==combo.players.length)continue
+   const key=[row.gameId,row.team,pairingKey(row.players)].join(':')
+   const outcomes=grades.get(key)??new Set<string>()
+   outcomes.add(row.result)
+   grades.set(key,outcomes)
+  }
+  let hits=0,total=0
+  for(const [key,outcomes] of grades){
+   if(outcomes.size!==1)continue
+   total++
+   if(outcomes.has('HIT'))hits++
+   gradedGames.add(key.split(':')[0])
+  }
+  return {hits,total,games:gradedGames.size}
+ },[date,guidedData,recommendation?.combo])
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
  const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
  const skaterGuideStats=(row:any)=>(row?.g??'—')+' G · '+(row?.a??'—')+' A · '+(row?.sog??'—')+' SOG · '+(row?.toi??'—')+' TOI'
@@ -2589,6 +2615,12 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}</td></tr>
       <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}</td></tr>
      </tbody></table>
+     {guidedGoalie?.name&&recommendation.combo.forwardLine&&recommendation.combo.ppUnit&&
+      <div style={{textAlign:'center',marginTop:8,paddingTop:8,borderTop:'1px solid #304759'}}>
+       <strong>FL{recommendation.combo.forwardLine} · PP{recommendation.combo.ppUnit} {guidedSeed.legs.length===3?'Trios':'Duos'}</strong>
+       <div>{goalieComboHistory?.total?formatGuideRate(goalieComboHistory)+' · '+goalieComboHistory.games+' '+(goalieComboHistory.games===1?'game':'games'):'No matching graded combos available'}</div>
+       <small>Research results from games this goalie played</small>
+      </div>}
     </section>
     {!guidedData&&<small role="status">Loading skater and goalie stats…</small>}
     <div className="guidedSkaterCards">
