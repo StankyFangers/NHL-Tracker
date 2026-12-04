@@ -2575,6 +2575,12 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   const matched=tiers.rows.filter(row=>row.tiers.l5[metric]===tier)
   return {tier,result:matched.length?formatGuideRate({hits:matched.filter(row=>row.hit).length,total:matched.length}):'No matching games'}
  }
+ const gaaTier=tiers?.current?.l5.gaa
+ const savePctTier=tiers?.current?.l5.savePct
+ const matchingGoalies=gaaTier&&savePctTier?tiers?.rows.filter(row=>row.tiers.l5.gaa===gaaTier&&row.tiers.l5.savePct===savePctTier)??[]:[]
+ const pairedGoalieResult=gaaTier&&savePctTier
+  ? gaaTier+' GAA / '+savePctTier+' Save % · '+(matchingGoalies.length?formatGuideRate({hits:matchingGoalies.filter(row=>row.hit).length,total:matchingGoalies.length}):'No matching games')
+  : !guidedGoalie?.name?'Starter not listed':!tiers?'Checking history…':tiers.failed?'Goalie tiers unavailable':'Not enough goalie data'
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
  const formatGuideRate=({hits,total}:{hits:number;total:number})=>total?hits+'/'+total+' ('+(100*hits/total).toFixed(0)+'%)':'0/0 (—)'
  const skaterGuideStats=(row:any)=>(row?.g??'—')+' G · '+(row?.a??'—')+' A · '+(row?.sog??'—')+' SOG · '+(row?.toi??'—')+' TOI'
@@ -2643,6 +2649,11 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
      <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
      <tr><th>Hit Rate</th><td>{formatGuideRate(recommendation.l5Hit)}</td><td>{formatGuideRate(recommendation.seasonHit)}</td></tr>
     </tbody></table>
+    <section className="guidedSimilarSummary" aria-label="Hit rate vs similar goalies">
+     <strong>Hit Rate vs Similar Goalies</strong>
+     <div>{pairedGoalieResult}</div>
+     <small>GAA: {similarHitRate('gaa').result} · Save %: {similarHitRate('savePct').result}</small>
+    </section>
     </section>
     <section className="guidedEntryDetails guidedGridPanel guidedGoaliePanel" aria-label="Opposing goalie">
      <div style={{textAlign:'center',marginBottom:4}}>
@@ -2672,16 +2683,6 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
       </div>
      </section>})}
     </div>
-    </section>
-    <section className="guidedEntryDetails guidedGridPanel guidedSimilarPanel" aria-label="Hit rate vs similar goalies">
-     <strong>Hit Rate vs Similar Goalies</strong>
-     <table className="guidedStatsTable" aria-label="Hit rate vs similar goalies"><thead><tr><th>Goalie form</th><th>Opposing L5 tier</th><th>Combo hit rate</th></tr></thead><tbody>
-      {([['gaa','GAA'],['savePct','Save %']] as const).map(([metric,label])=>{
-       const {tier,result}=similarHitRate(metric)
-       return <tr key={metric}><th>{label}</th><td>{tier}</td><td>{result}</td></tr>
-      })}
-     </tbody></table>
-     <small>Up to 12 most recent graded games for this exact combo. GAA and Save % tiers are checked separately.</small>
     </section>
     <aside className="guidedStrategyChart guidedGridPanel" aria-label="Combo strategy">
      <h3>{recommendation.profile}u Combo Strategy</h3>
