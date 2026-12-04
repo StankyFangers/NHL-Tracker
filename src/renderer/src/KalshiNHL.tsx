@@ -36,10 +36,11 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
  <button style={button} disabled={busy||!state.configured} onClick={()=>run(async()=>{await api().kalshiCheck();setMsg('Kalshi connection verified.')})}>Test Saved Connection</button>
  <button style={{...button,background:'#59303a',borderColor:'#915664'}} disabled={busy||!state.configured} onClick={()=>run(async()=>{await api().kalshiDisconnect();await refresh();setMsg('Saved credentials cleared.')})}>Remove Connection</button>
  </div>}
- {mode==='settings'&&<fieldset style={{marginTop:16,border:'1px solid #385566',borderRadius:6,padding:12}}>
-  <legend>Toolbar sync success notice</legend>
-  <label style={{display:'block',marginBottom:8}}>Display{' '}
-   <select value={keepSuccessNotice?'stay':'fade'} onChange={e=>{
+ {mode==='settings'&&<section aria-label="Toolbar sync success notice" style={{marginTop:16,border:'1px solid #294455',borderRadius:8,background:'#101f2b',padding:14}}>
+  <h3 style={{margin:'0 0 12px',fontSize:14,color:'#e5f4f7'}}>Toolbar sync success notice</h3>
+  <div style={{display:'flex',alignItems:'end',flexWrap:'wrap',gap:12}}>
+  <label style={{display:'grid',gap:5,color:'#b5cbd6',fontSize:12,fontWeight:700}}>Display
+   <select style={{...input,minWidth:180,colorScheme:'dark'}} value={keepSuccessNotice?'stay':'fade'} onChange={e=>{
     const stay=e.target.value==='stay'
     setKeepSuccessNotice(stay)
     localStorage.setItem(successNoticeModeKey,stay?'stay':'fade')
@@ -48,8 +49,8 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
     <option value="stay">Keep visible</option>
    </select>
   </label>
-  {!keepSuccessNotice&&<label>Seconds before fading{' '}
-   <input type="number" min={1} max={3600} step={1} value={successNoticeSeconds}
+  {!keepSuccessNotice&&<label style={{display:'grid',gap:5,color:'#b5cbd6',fontSize:12,fontWeight:700}}>Seconds before fading
+   <input style={{...input,minWidth:0,width:125,colorScheme:'dark'}} type="number" min={1} max={3600} step={1} value={successNoticeSeconds}
     onChange={e=>{
      const text=e.target.value
      setSuccessNoticeSeconds(text)
@@ -58,7 +59,8 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
     }}
     onBlur={()=>setSuccessNoticeSeconds(String(readSuccessNoticeSeconds()))}/>
   </label>}
- </fieldset>}
+  </div>
+ </section>}
  {mode==='settings'&&msg&&<p role="status" style={{padding:10,background:'#173441',borderRadius:6}}>{msg}</p>}
  {mode==='history'&&<KalshiHistoricalImporter bets={bets} setBets={setBets} unitSize={unitSize} canSave={canSave}/>}</section>
 }
