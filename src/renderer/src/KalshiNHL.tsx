@@ -10,10 +10,20 @@ const api=()=> (window as any).nhlTracker as API
 const wrapper:CSSProperties={border:'1px solid #28685a',borderRadius:12,background:'#0c1c25',padding:16,color:'#e5f4f7',margin:'12px auto',maxWidth:1200}
 const button:CSSProperties={background:'#096d55',color:'#fff',border:'1px solid #23aa87',borderRadius:7,padding:'9px 14px',fontWeight:700,cursor:'pointer'}
 const input:CSSProperties={background:'#101f2b',border:'1px solid #385566',borderRadius:6,padding:9,color:'#fff',minWidth:250}
+const successNoticeModeKey='kalshi:successNoticeMode'
+const successNoticeSecondsKey='kalshi:successNoticeSeconds'
+const defaultSuccessNoticeSeconds=10
+const readSuccessNoticeSeconds=()=>{
+ const value=Number(localStorage.getItem(successNoticeSecondsKey))
+ return Number.isInteger(value)&&value>=1&&value<=3600?value:defaultSuccessNoticeSeconds
+}
+
 export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,canSave=false}:{mode?:'settings'|'history';bets?:any[];setBets?:any;unitSize?:number;canSave?:boolean}){
  const [state,setState]=useState<{configured:boolean;keyId?:string;error?:string}>({configured:false})
  const [id,setId]=useState(''),[pem,setPem]=useState('')
  const [busy,setBusy]=useState(false),[msg,setMsg]=useState('')
+ const [keepSuccessNotice,setKeepSuccessNotice]=useState(()=>localStorage.getItem(successNoticeModeKey)==='stay')
+ const [successNoticeSeconds,setSuccessNoticeSeconds]=useState(()=>String(readSuccessNoticeSeconds()))
  const refresh=async()=>{const s=await api().kalshiSettings();setState(s)}
  useEffect(()=>{refresh().catch(e=>setMsg(String(e)))},[])
  async function run(fn:()=>Promise<void>){setBusy(true);setMsg('');try{await fn()}catch(e:any){setMsg(String(e?.message||e))}finally{setBusy(false)}}
@@ -26,6 +36,29 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
  <button style={button} disabled={busy||!state.configured} onClick={()=>run(async()=>{await api().kalshiCheck();setMsg('Kalshi connection verified.')})}>Test Saved Connection</button>
  <button style={{...button,background:'#59303a',borderColor:'#915664'}} disabled={busy||!state.configured} onClick={()=>run(async()=>{await api().kalshiDisconnect();await refresh();setMsg('Saved credentials cleared.')})}>Remove Connection</button>
  </div>}
+ {mode==='settings'&&<fieldset style={{marginTop:16,border:'1px solid #385566',borderRadius:6,padding:12}}>
+  <legend>Toolbar sync success notice</legend>
+  <label style={{display:'block',marginBottom:8}}>Display{' '}
+   <select value={keepSuccessNotice?'stay':'fade'} onChange={e=>{
+    const stay=e.target.value==='stay'
+    setKeepSuccessNotice(stay)
+    localStorage.setItem(successNoticeModeKey,stay?'stay':'fade')
+   }}>
+    <option value="fade">Fade after a delay</option>
+    <option value="stay">Keep visible</option>
+   </select>
+  </label>
+  {!keepSuccessNotice&&<label>Seconds before fading{' '}
+   <input type="number" min={1} max={3600} step={1} value={successNoticeSeconds}
+    onChange={e=>{
+     const text=e.target.value
+     setSuccessNoticeSeconds(text)
+     const seconds=Number(text)
+     if(Number.isInteger(seconds)&&seconds>=1&&seconds<=3600)localStorage.setItem(successNoticeSecondsKey,String(seconds))
+    }}
+    onBlur={()=>setSuccessNoticeSeconds(String(readSuccessNoticeSeconds()))}/>
+  </label>}
+ </fieldset>}
  {mode==='settings'&&msg&&<p role="status" style={{padding:10,background:'#173441',borderRadius:6}}>{msg}</p>}
  {mode==='history'&&<KalshiHistoricalImporter bets={bets} setBets={setBets} unitSize={unitSize} canSave={canSave}/>}</section>
 }
@@ -36,13 +69,17 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  const msg=job.msg
  const [visibleResult,setVisibleResult]=useState<number|null>(null)
  useEffect(()=>{
-  if(!toolbar||job.finishedAt===null)return
-  const remaining=10000-(Date.now()-job.finishedAt)
+  if(!toolbar||job.phase!=='done'||job.finishedAt===null)return
+  if(localStorage.getItem(successNoticeModeKey)==='stay'){
+   setVisibleResult(job.finishedAt)
+   return
+  }
+  const remaining=readSuccessNoticeSeconds()*1000-(Date.now()-job.finishedAt)
   if(remaining<=0)return
   setVisibleResult(job.finishedAt)
   const timeout=window.setTimeout(()=>setVisibleResult(null),remaining)
   return ()=>window.clearTimeout(timeout)
- },[toolbar,job.finishedAt])
+ },[toolbar,job.finishedAt,job.phase])
  const timestamp=job.finishedAt===null?'':new Date(job.finishedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})
  const sync=()=>startKalshiJob('daily',async ctx=>{
 
@@ -186,14 +223,14 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
  if(!toolbar)return <div style={{padding:'8px 16px',textAlign:'center'}}>{syncDetails}</div>
  const failed=job.phase==='error'
  const needsReview=job.phase==='done'&&!!preview
- const showHistory=toolbarPanel==='history'
+ const showHistory=failed&&toolbarPanel==='history'
  const showReview=needsReview&&toolbarPanel==='review'
  const status=busy?'Syncing…':job.phase==='done'?'✓ Sync Successful':job.phase==='cancelled'?'Sync Cancelled':''
  const detailButton:CSSProperties={background:'transparent',border:0,padding:0,fontSize:11,fontWeight:700,cursor:'pointer',textDecoration:'underline',whiteSpace:'nowrap'}
  return <div style={{position:'relative',display:'flex',alignItems:'center',gap:8}}>
-  {(busy||visibleResult!==null)&&status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}{!busy&&timestamp?' · '+timestamp:''}</span>}
-  <button type="button" style={{...detailButton,color:failed?'#ff9eaa':'#a5dfff'}} aria-expanded={showHistory}
-   onClick={()=>setToolbarPanel(showHistory?null:'history')}>{failed?'Sync Error · '+timestamp:'Sync History'}</button>
+  {(busy||(visibleResult!==null&&visibleResult===job.finishedAt))&&status&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:job.phase==='done'?'#75efb2':'#b8d4e1'}}>{status}{!busy&&timestamp?' · '+timestamp:''}</span>}
+  {failed&&<button type="button" style={{...detailButton,color:'#ff9eaa'}} aria-expanded={showHistory}
+   onClick={()=>setToolbarPanel(showHistory?null:'history')}>Sync Error · {timestamp}</button>}
   {needsReview&&<button type="button" style={{...detailButton,color:'#a5dfff'}} aria-expanded={showReview}
    onClick={()=>setToolbarPanel(showReview?null:'review')}>Review Imports</button>}
   <button type="button" className="kalshiToolbarSync"
