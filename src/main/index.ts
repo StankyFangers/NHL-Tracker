@@ -54,17 +54,50 @@ async function dfoPlayerStats(team:string,names:string[]){
  const rosterPlayers=[...(roster?.forwards||[]),...(roster?.defensemen||[]),...(roster?.goalies||[])];const byName=new Map<string,any|null>()
  for(const p of rosterPlayers){const full=[p?.firstName?.default,p?.lastName?.default].filter(Boolean).join(' ');if(full){const key=playerNameKey(full),old=byName.get(key);if(old===undefined)byName.set(key,p);else if(old&&Number(old.id||old.playerId)!==Number(p.id||p.playerId))byName.set(key,null)}}
  const skaters=[...(club?.skaters||[]),...(club?.forwards||[]),...(club?.defensemen||[])];const seasonById=new Map<number,any>();for(const p of skaters){const id=Number(p?.playerId||p?.id||0);if(id)seasonById.set(id,p)}
+ const goalieSeasonById=new Map<number,any>((club?.goalies||[]).map((row:any)=>[Number(row.playerId||row.id),row]))
+ const goalieIds=new Set((roster?.goalies||[]).map((row:any)=>Number(row.id||row.playerId)))
  const out:Record<string,any>={}
- await Promise.all((names||[]).map(async display=>{const p=byName.get(playerNameKey(display));const id=Number(p?.id||p?.playerId||0);if(!id)return;const season=seasonById.get(id)||{};let log:any={};try{log=await nhlJson('/player/'+id+'/game-log/now')}catch{}const allGames=(log?.gameLog||log?.games||[]);const games=allGames.slice(0,10);const sum=(k:string,alts:string[]=[])=>games.reduce((n:number,g:any)=>n+Number(g?.[k]??alts.map(x=>g?.[x]).find(v=>v!=null)??0),0);const g=sum('goals'),aa=sum('assists'),sog=sum('shots',['shotsOnGoal','sog']);const toSeconds=(v:any):number|null=>{
-  if(typeof v==='number'&&Number.isFinite(v)&&v>0)return v;
-  if(typeof v!=='string'||!/^\d+:\d{2}(?::\d{2})?$/.test(v.trim()))return null;
-  const parts=v.trim().split(':').map(Number);
-  return parts.length===3?parts[0]*3600+parts[1]*60+parts[2]:parts[0]*60+parts[1];
- };
- const times=allGames.map((g:any)=>toSeconds(g?.toi??g?.timeOnIce??g?.timeOnIcePerGame)).filter((v:any):v is number=>v!=null&&v>0);
- const avgSeconds=times.length?Math.round(times.reduce((a:number,b:number)=>a+b,0)/times.length):null;
- const averageToi=avgSeconds!=null?`${Math.floor(avgSeconds/60)}:${String(avgSeconds%60).padStart(2,'0')}`:null;
- out[String(display).toLowerCase()]={averageToi,playerId:id,l10:{g,a:aa,p:g+aa,sog},season:{g:Number(season?.goals||0),a:Number(season?.assists||0),p:Number(season?.points??Number(season?.goals||0)+Number(season?.assists||0)),sog:Number(season?.shots??season?.shotsOnGoal??season?.sog??0)}}}))
+ const number=(value:unknown)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null
+ const toSeconds=(value:unknown):number|null=>{
+  if(typeof value==='number'&&Number.isFinite(value)&&value>0)return value
+  if(typeof value!=='string'||!/^\d+:\d{2}(?::\d{2})?$/.test(value.trim()))return null
+  return value.trim().split(':').reduce((total,part)=>total*60+Number(part),0)
+ }
+ const toi=(rows:any[])=>{
+  const times=rows.map(g=>toSeconds(g?.toi??g?.timeOnIce??g?.timeOnIcePerGame)).filter((value):value is number=>value!==null&&value>0)
+  if(!times.length)return null
+  const avg=Math.round(times.reduce((total,value)=>total+value,0)/times.length)
+  return Math.floor(avg/60)+':'+String(avg%60).padStart(2,'0')
+ }
+ const totals=(rows:any[])=>{
+  if(!rows.length)return undefined
+  const sum=(...keys:string[])=>rows.reduce((total,row)=>total+(number(keys.map(key=>row[key]).find(value=>value!=null))??0),0)
+  const g=sum('goals'),a=sum('assists')
+  return {g,a,p:g+a,sog:sum('shots','shotsOnGoal','sog'),toi:toi(rows)}
+ }
+ await Promise.all((names||[]).map(async display=>{
+  const player=byName.get(playerNameKey(display))
+  const id=Number(player?.id||player?.playerId||0)
+  if(!id)return
+  let log:any
+  try{log=await nhlJson('/player/'+id+'/game-log/now')}catch{}
+  const allGames=log?.gameLog||log?.games||[]
+  const recent=allGames.slice(0,5)
+  if(goalieIds.has(id)){
+   const valid=recent.map((row:any)=>({ga:number(row.goalsAgainst),sa:number(row.shotsAgainst),seconds:toSeconds(row.toi??row.timeOnIce)}))
+   const ga=valid.reduce((n:number,row:any)=>n+(row.ga??0),0),sa=valid.reduce((n:number,row:any)=>n+(row.sa??0),0),seconds=valid.reduce((n:number,row:any)=>n+(row.seconds??0),0)
+   const season=goalieSeasonById.get(id)
+   out[display.toLowerCase()]={playerId:id,goalie:{
+    l5:{gaa:seconds>0&&valid.every((row:any)=>row.ga!==null&&row.seconds!==null)?ga*3600/seconds:null,savePct:sa>0&&valid.every((row:any)=>row.sa!==null&&row.ga!==null)?(sa-ga)/sa:null},
+    season:{gaa:number(season?.goalsAgainstAverage??season?.gaa),savePct:number(season?.savePercentage??season?.savePctg??season?.svPct)}
+   }}
+   return
+  }
+  const season=seasonById.get(id)
+  out[display.toLowerCase()]={playerId:id,averageToi:toi(allGames),l5:totals(recent),l10:totals(allGames.slice(0,10)),season:season?{
+   g:number(season.goals),a:number(season.assists),p:number(season.points),sog:number(season.shots??season.shotsOnGoal??season.sog),toi:toi(allGames)
+  }:undefined}
+ }))
  return out
 }
 async function goalieAverageToi(team:string,names:string[]){
