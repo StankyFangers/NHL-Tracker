@@ -2416,7 +2416,8 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    return next
   })
  }
- const [guided,setGuided]=useState<{date:string;seeds:Bet[];labels:Record<string,string>;position:number}|null>(null)
+ const [guided,setGuided]=useState<{date:string;seeds:Bet[];labels:Record<string,string>;completedIds:Set<string>}|null>(null)
+ const [guidedConfirmedOnly,setGuidedConfirmedOnly]=useState(false)
  const [guidedSaving,setGuidedSaving]=useState(false)
  useEffect(()=>{
   if(!active||!guided)return
@@ -2443,16 +2444,17 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   const {seeds,labels}=collectSlateCombos(true)
   const pending=seeds.filter(seed=>!alreadyLogged(seed))
   if(!pending.length){setMessage(seeds.length?'All available combos are already logged.':'No pregame combos available. Check line updates.');return}
-  setGuided({date,seeds:pending,labels,position:0})
+  setGuided({date,seeds:pending,labels,completedIds:new Set()})
  }
- const guidedSeed=guided?.date===date?guided.seeds.slice(guided.position).find(seed=>
+ const guidedSeed=guided?.date===date?guided.seeds.find(seed=>
+  !guided.completedIds.has(seed.id)&&(!guidedConfirmedOnly||guided.labels[seed.id]?.startsWith('✓ CONFIRMED'))&&
   bulkGames.some(game=>String(game.id)===seed.groupKey)&&!alreadyLogged(seed)):undefined
  useEffect(()=>{
   if(active&&guidedSeed?.groupKey)setSelected(guidedSeed.groupKey)
  },[active,guidedSeed?.id,guidedSeed?.groupKey,setSelected])
  function advanceGuided(){
   if(!guidedSeed)return
-  setGuided(current=>current?{...current,position:current.seeds.indexOf(guidedSeed)+1}:current)
+  setGuided(current=>current?{...current,completedIds:new Set([...current.completedIds,guidedSeed.id])}:current)
  }
  function guidedRecommendation(seed:Bet){
   const team=seed.legs[0].team
@@ -2644,7 +2646,16 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    e.stopPropagation()
    if(!e.repeat)advanceGuided()
   }}>
-   <div className="sectionTitle"><b>BET ENTRY MODE</b><button type="button" disabled={guidedSaving} onClick={()=>setGuided(null)}>EXIT MODE</button></div>
+   <div className="sectionTitle" style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',gap:8}}>
+    <b>BET ENTRY MODE</b>
+    <div role="group" aria-label="Combo lineup filter" style={{display:'flex',flexWrap:'wrap',gap:4}}>
+     <button type="button" aria-pressed={guidedConfirmedOnly} disabled={guidedSaving}
+      style={guidedConfirmedOnly?{background:'#145447',borderColor:'#65d4a9'}:undefined} onClick={()=>setGuidedConfirmedOnly(true)}>Confirmed</button>
+     <button type="button" aria-pressed={!guidedConfirmedOnly} disabled={guidedSaving}
+      style={!guidedConfirmedOnly?{background:'#145447',borderColor:'#65d4a9'}:undefined} onClick={()=>setGuidedConfirmedOnly(false)}>Projected + Confirmed</button>
+    </div>
+    <button type="button" disabled={guidedSaving} onClick={()=>setGuided(null)}>EXIT MODE</button>
+   </div>
    {guidedSeed&&recommendation?<div key={guidedSeed.id} className="guidedEntryLayout">
     <section className="guidedEntryDetails guidedGridPanel guidedComboPanel" aria-label="Combo history">
     <div><small><strong style={{color:statusColor(lineupStatus)}}>{lineupStatus}</strong>{lineupDetails?' · '+lineupDetails:''}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
@@ -2698,7 +2709,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     <BatchPairEntry manual key={guidedSeed.id} seeds={[guidedSeed]} date={guided.date} games={games} unitSize={unitSize} setBets={setBets} initialUnits={recommendation.units} onBusy={setGuidedSaving} onDone={advanceGuided}/>
     </div>
     <button type="button" className="guidedNextButton" data-guided-next autoFocus disabled={guidedSaving} onClick={advanceGuided}>Bet Entered</button>
-   </div>:<p style={{padding:'10px 18px'}}>No more unlogged pregame combos on this slate.</p>}
+   </div>:<p style={{padding:'10px 18px'}}>{guidedConfirmedOnly?'No more unlogged confirmed combos. Switch to Projected + Confirmed to include projected lines.':'No more unlogged pregame combos on this slate.'}</p>}
   </section></div>}
   {bulkOpen&&<div className="entryBulkBackdrop"><section role="dialog" aria-modal="true" aria-label={bulkKind==='SPLIT'?'Trio wager options':'Quick Bet All Combos'} className="entryBulkDialog" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeBulk()}if(e.key==='Tab'){const controls=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(el=>!el.closest('fieldset:disabled'));const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}}}><div className="entryBulkHead"><h2>{bulkKind==='SPLIT'?'Trio Wager':'Quick Bet All Combos'}</h2><button type="button" disabled={bulkBusy} onClick={closeBulk} aria-label="Close combo batch">×</button></div>{bulkTrioDraft?<div className="entryBulkChoice"><p>{bulkTrioDraft.seeds.filter(b=>b.legs.length===3).length} trios in this batch. Keep them together or split every trio into A+B, B+C, A+C.</p><button autoFocus onClick={()=>chooseBulkTrios(false)}>KEEP TRIOS</button><button onClick={()=>chooseBulkTrios(true)}>SPLIT TRIOS INTO PAIRS</button><p>Each pair defaults to {splitTrioUnits()}u. Existing two-player combos stay unchanged.</p></div>:bulkDraft?<BatchPairEntry seeds={bulkDraft.seeds} date={bulkDraft.date} games={bulkDraft.games} unitSize={unitSize} setBets={setBets} requireAll splitTrio={bulkKind==='SPLIT'} lineupLabels={bulkDraft.labels} onBusy={setBulkBusy} onDone={()=>{setMessage(`${bulkDraft.seeds.length} combo wagers submitted for ${bulkDraft.date}.`);setBulkDraft(null);setBulkOpen(false)}}/>:trioChoice?<div className="entryBulkChoice"><p>{trioChoice.map(l=>l.player+' 1P').join(' + ')}</p><button type="button" autoFocus onClick={()=>{appendRaw(trioChoice);setTrioChoice(null);setBulkOpen(false)}}>KEEP AS TRIO</button><button type="button" onClick={splitSelectedTrio}>SPLIT INTO PAIRS</button><p>Three separate wagers: A + B, B + C, A + C. Default {Math.abs(splitTrioUnits()-0.33)<0.00001?'0.33u + 0.33u + 0.34u':`${splitTrioUnits()}u each`} · {(Math.abs(splitTrioUnits()-0.33)<0.00001?1:splitTrioUnits()*3).toFixed(2)}u total. Sportsbook and units are filled from Settings and can be changed.</p></div>:<div className="entryBulkChoice"><p>Choose combos for {date} across {bulkGames.length} visible pregame matchup{bulkGames.length===1?'':'s'}. Each listed combo becomes one 1P wager; three-player combos stay together.</p>{missingBulkTeams.length>0&&<p role="alert">Lineups are not loaded for {missingBulkTeams.join(', ')}. Close this window and use Update Lines first.</p>}<button type="button" autoFocus disabled={!!missingBulkTeams.length} onClick={()=>prepareAllCombos(false)}>ONLY CONFIRMED COMBOS</button><button type="button" disabled={!!missingBulkTeams.length} onClick={()=>prepareAllCombos(true)}>CONFIRMED + PROJECTED COMBOS</button><p>You’ll enter sportsbook, units, and odds or payout for each combo before saving.</p></div>}</section></div>}
  </main>
