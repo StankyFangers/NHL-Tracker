@@ -4,10 +4,10 @@ import {syncResearch} from './comboResearchSync'
 
 export type KalshiKind='daily'|'history'
 export type KalshiJobState={
- finishedAt:number|null;lastImports:string[]
+ finishedAt:number|null;lastImports:string[];lastImportAt:number|null
  busy:boolean;msg:string;preview:any;skipDetails:any[];failures:any[];phase:'idle'|'running'|'done'|'cancelled'|'error'
 }
-const initial=():KalshiJobState=>({finishedAt:null,lastImports:[],busy:false,msg:'',preview:null,skipDetails:[],failures:[],phase:'idle'})
+const initial=():KalshiJobState=>({finishedAt:null,lastImports:[],lastImportAt:null,busy:false,msg:'',preview:null,skipDetails:[],failures:[],phase:'idle'})
 const state:Record<KalshiKind,KalshiJobState>={daily:initial(),history:initial()}
 const listeners=new Set<()=>void>()
 let current:{kind:KalshiKind;id:number}|null=null
@@ -32,7 +32,7 @@ export function startKalshiJob(kind:KalshiKind,task:(job:KalshiJobContext)=>Prom
  if(current||state[kind].busy)return false
  const id=++sequence
  current={kind,id}
- change(kind,{...initial(),lastImports:state[kind].lastImports,busy:true,phase:'running',msg:kind==='history'?'Scanning Kalshi history…':'Scanning today’s Kalshi wagers…'})
+ change(kind,{...initial(),lastImports:state[kind].lastImports,lastImportAt:state[kind].lastImportAt,busy:true,phase:'running',msg:kind==='history'?'Scanning Kalshi history…':'Scanning today’s Kalshi wagers…'})
  const active=()=>current?.id===id&&current.kind===kind
  const ctx:KalshiJobContext={
   assertActive:()=>{if(!active())throw Error('SYNC_CANCELLED')},
@@ -73,5 +73,5 @@ export function dismissKalshiPreview(kind:KalshiKind,msg:string){
 }
 export function setKalshiJobStatus(kind:KalshiKind,msg:string,preview?:any,lastImports?:string[]){
  if(state[kind].busy)return
- change(kind,{msg,...(preview===undefined?{}:{preview}),...(lastImports?{lastImports}:{})})
+ change(kind,{msg,...(preview===undefined?{}:{preview}),...(lastImports?{lastImports,lastImportAt:Date.now()}:{})})
 }
