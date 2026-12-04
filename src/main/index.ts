@@ -124,6 +124,84 @@ async function goalieAverageToi(team:string,names:string[]){
  }
  return result;
 }
+type GoalieGameRow={playerId:number;gameId:number;gameDate:string;goalieFullName:string;teamAbbrev:string;gamesStarted:number;timeOnIce:number;goalsAgainst:number;shotsAgainst:number}
+const goalieTierSeasons=new Map<string,{expires:number;job:Promise<GoalieGameRow[]>}>()
+function goalieTierRows(season:string){
+ const cached=goalieTierSeasons.get(season)
+ if(cached&&cached.expires>Date.now())return cached.job
+ const job=(async()=>{
+  const page=async(start:number)=>{
+   const query=new URLSearchParams({isAggregate:'false',isGame:'true',start:String(start),limit:'100',cayenneExp:'seasonId='+season+' and gameTypeId=2',sort:JSON.stringify([{property:'gameId',direction:'ASC'},{property:'playerId',direction:'ASC'}])})
+   const response=await fetch('https://api.nhle.com/stats/rest/en/goalie/summary?'+query,{signal:AbortSignal.timeout(12000)})
+   if(!response.ok)throw Error('Goalie stats HTTP '+response.status)
+   return await response.json() as {data:GoalieGameRow[];total:number}
+  }
+  const first=await page(0)
+  const rows=[...first.data]
+  for(let start=100;start<first.total;start+=400){
+   const offsets=[0,100,200,300].map(offset=>start+offset).filter(offset=>offset<first.total)
+   for(const result of await Promise.all(offsets.map(page)))rows.push(...result.data)
+  }
+  return [...new Map(rows.map(row=>[row.gameId+':'+row.playerId,row])).values()]
+ })()
+ goalieTierSeasons.set(season,{expires:Date.now()+30*60*1000,job})
+ void job.catch(()=>{if(goalieTierSeasons.get(season)?.job===job)goalieTierSeasons.delete(season)})
+ return job
+}
+function goalieTiersAt(rows:GoalieGameRow[],date:string){
+ const grouped=new Map<number,GoalieGameRow[]>()
+ for(const row of rows){
+  if(row.gameDate>=date||!Number.isFinite(row.timeOnIce)||row.timeOnIce<=0)continue
+  const games=grouped.get(row.playerId)??[]
+  games.push(row);grouped.set(row.playerId,games)
+ }
+ const metrics=(games:GoalieGameRow[])=>{
+  if(!games.length||games.some(game=>!Number.isFinite(game.goalsAgainst)||!Number.isFinite(game.shotsAgainst)))return {gaa:null,savePct:null}
+  const counts=games.reduce((n,g)=>({goals:n.goals+g.goalsAgainst,shots:n.shots+g.shotsAgainst,seconds:n.seconds+g.timeOnIce}),{goals:0,shots:0,seconds:0})
+  return {gaa:counts.seconds>0?counts.goals*3600/counts.seconds:null,savePct:counts.shots>0?(counts.shots-counts.goals)/counts.shots:null}
+ }
+ const ranked=[...grouped].map(([id,games])=>{
+  games.sort((a,b)=>b.gameDate.localeCompare(a.gameDate)||b.gameId-a.gameId)
+  return {id,minutes:games.reduce((sum,g)=>sum+g.timeOnIce,0),l5:games.length>=5?metrics(games.slice(0,5)):null,season:metrics(games)}
+ })
+ const pool=ranked.filter(row=>row.l5).sort((a,b)=>b.minutes-a.minutes||a.id-b.id).slice(0,32)
+ const grade=(value:number|null|undefined,values:(number|null|undefined)[],lowerBetter:boolean)=>{
+  const scores=values.filter((n):n is number=>typeof n==='number'&&Number.isFinite(n)).map(n=>lowerBetter?-n:n).sort((a,b)=>a-b)
+  if(value==null||scores.length<10)return null
+  const quantile=(p:number)=>{
+   const index=(scores.length-1)*p, low=Math.floor(index), high=Math.ceil(index)
+   return scores[low]+(scores[high]-scores[low])*(index-low)
+  }
+  const score=lowerBetter?-value:value
+  return score>=quantile(.8)?'Elite':score>=quantile(.5)?'Average':score>=quantile(.2)?'Bad':'Garbage'
+ }
+ const cutoffs=(period:'l5'|'season',metric:'gaa'|'savePct')=>pool.map(row=>row[period]?.[metric])
+ const values={l5:{gaa:cutoffs('l5','gaa'),savePct:cutoffs('l5','savePct')},season:{gaa:cutoffs('season','gaa'),savePct:cutoffs('season','savePct')}}
+ return (id:number)=>{
+  const goalie=ranked.find(row=>row.id===id)
+  if(!goalie)return null
+  return {l5:{gaa:grade(goalie.l5?.gaa,values.l5.gaa,true),savePct:grade(goalie.l5?.savePct,values.l5.savePct,false)},
+   season:{gaa:grade(goalie.season.gaa,values.season.gaa,true),savePct:grade(goalie.season.savePct,values.season.savePct,false)},poolSize:pool.length}
+ }
+}
+type GoalieTierRequest={gameId?:number;team:string;date:string;name?:string}
+async function resolveGoalieTiers(requests:GoalieTierRequest[]){
+ const normalized=(name:string)=>name.normalize('NFKD').replace(/[^a-z]/gi,'').toLowerCase()
+ const season=(date:string)=>{const year=Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);return String(year)+String(year+1)}
+ const dates=new Map<string,ReturnType<typeof goalieTiersAt>>()
+ return Promise.all(requests.map(async request=>{
+  const rows=await goalieTierRows(season(request.date))
+  const candidates=request.gameId
+   ? rows.filter(row=>row.gameId===request.gameId&&row.teamAbbrev===request.team&&row.gamesStarted===1)
+   : rows.filter(row=>row.gameDate<request.date&&row.teamAbbrev===request.team&&normalized(row.goalieFullName)===normalized(request.name??''))
+  const ids=[...new Set(candidates.map(row=>row.playerId))]
+  if(ids.length!==1)return null
+  let model=dates.get(request.date)
+  if(!model){model=goalieTiersAt(rows,request.date);dates.set(request.date,model)}
+  return model(ids[0])
+ }))
+}
+
 type GoalieForm = {gaa:number|null;savePct:number|null}
 const goalieFormCache=new Map<string,Promise<GoalieForm|null>>()
 function historicalGoalieForm(gameId:number, team:string, date:string){
@@ -215,6 +293,10 @@ app.whenReady().then(() => {
     const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' })
     if (!response.ok) throw new Error(`NHL shiftcharts failed: ${response.status}`)
     return response.json()
+  })
+  ipcMain.handle('nhl:goalieTiers', async (_e, requests:GoalieTierRequest[])=>{
+   if(!Array.isArray(requests)||requests.length>13||requests.some(row=>!row||typeof row.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||typeof row.team!=='string'||!/^[A-Z]{2,3}$/.test(row.team)||(!row.gameId&&typeof row.name!=='string')))return []
+   return resolveGoalieTiers(requests)
   })
   ipcMain.handle('nhl:historicalGoalieForm', async (_e, gameId:number, team:string, date:string)=>{
    if(!Number.isInteger(gameId)||gameId<=0||typeof team!=='string'||!/^[A-Z]{2,3}$/.test(team)||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null
