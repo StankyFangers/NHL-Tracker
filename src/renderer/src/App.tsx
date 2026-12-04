@@ -2583,6 +2583,11 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
   ? gaaTier+' GAA / '+savePctTier+' Save % · '+(matchingGoalies.length?formatGuideRate({hits:matchingGoalies.filter(row=>row.hit).length,total:matchingGoalies.length}):'No matching games')
   : !guidedGoalie?.name?'Starter not listed':!tiers?'Checking history…':tiers.failed?'Goalie tiers unavailable':'Not enough goalie data'
  const formatGuideOdds=(value:number|null)=>value===null?'—':(value>0?'+':'')+value
+ const guidedLineupLabel=guidedSeed?guided?.labels[guidedSeed.id]??'':''
+ const lineupStatus=guidedLineupLabel.includes('✓ CONFIRMED')?'CONFIRMED':guidedLineupLabel.includes('◷ PROJECTED')?'PROJECTED':'UNKNOWN'
+ const lineupDetails=guidedLineupLabel.split(' · ').slice(1).join(' · ')
+ const statusColor=(status:string)=>status==='CONFIRMED'?'#66e6a7':status==='PROJECTED'||status==='LIKELY'?'#ffda75':'#ff8596'
+ const compactGoalieTier=(tier:string|null)=>tier==='Average'?'Avg':tier??'Unrated'
  const [slipHeight,setSlipHeight]=useState(44)
  const pane=useRef<HTMLDivElement>(null),legsRef=useRef(legs);legsRef.current=legs
  const [slipBusy,setSlipBusy]=useState(false)
@@ -2642,7 +2647,7 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
    <div className="sectionTitle"><b>BET ENTRY MODE</b><button type="button" disabled={guidedSaving} onClick={()=>setGuided(null)}>EXIT MODE</button></div>
    {guidedSeed&&recommendation?<div key={guidedSeed.id} className="guidedEntryLayout">
     <section className="guidedEntryDetails guidedGridPanel guidedComboPanel" aria-label="Combo history">
-    <div><small>{guided.labels[guidedSeed.id]}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
+    <div><small><strong style={{color:statusColor(lineupStatus)}}>{lineupStatus}</strong>{lineupDetails?' · '+lineupDetails:''}</small><h2 style={{margin:'4px 0'}}>{guidedSeed.legs.map(leg=>leg.player).join(' + ')}</h2>
     </div>
     <table className="guidedStatsTable" aria-label="Combo history"><thead><tr><th>Combo history</th><th>L5</th><th>Season</th></tr></thead><tbody>
      <tr><th>Average Odds</th><td>{formatGuideOdds(recommendation.odds)}</td><td>{formatGuideOdds(recommendation.seasonOdds)}</td></tr>
@@ -2657,11 +2662,11 @@ function BetEntryWorkspace({accountKey,entryColors,smart,active,date,setDate,gam
     <section className="guidedEntryDetails guidedGridPanel guidedGoaliePanel" aria-label="Opposing goalie">
      <div style={{textAlign:'center',marginBottom:4}}>
       <small>OPPOSING GOALIE · {guidedOpponent}</small>
-      <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small>· {guidedGoalie.status}</small>}</h3>
+      <h3 style={{margin:'4px 0'}}>{guidedGoalie?.name||'Starter not listed'} {guidedGoalie?.name&&<small style={{color:statusColor(guidedGoalie.status)}}>· {guidedGoalie.status}</small>}</h3>
      </div>
      <table className="guidedStatsTable" aria-label="Opposing goalie stats"><thead><tr><th aria-label="Statistic"></th><th>L5</th><th>Season</th></tr></thead><tbody>
-      <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}{tiers?.current? ' · '+(tiers.current.l5.gaa??'Unrated'):''}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}{tiers?.current? ' · '+(tiers.current.season.gaa??'Unrated'):''}</td></tr>
-      <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}{tiers?.current? ' · '+(tiers.current.l5.savePct??'Unrated'):''}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}{tiers?.current? ' · '+(tiers.current.season.savePct??'Unrated'):''}</td></tr>
+      <tr><th>GAA</th><td>{guidedData?.goalie?.l5?.gaa?.toFixed(2)??'—'}{tiers?.current? ' · '+compactGoalieTier(tiers.current.l5.gaa):''}</td><td>{(guidedData?.goalie?.season?.gaa??guidedGoalie?.gaa)?.toFixed(2)??'—'}{tiers?.current? ' · '+compactGoalieTier(tiers.current.season.gaa):''}</td></tr>
+      <tr><th>Save %</th><td>{guidedData?.goalie?.l5?.savePct?.toFixed(3)??'—'}{tiers?.current? ' · '+compactGoalieTier(tiers.current.l5.savePct):''}</td><td>{(guidedData?.goalie?.season?.savePct??guidedGoalie?.savePct)?.toFixed(3)??'—'}{tiers?.current? ' · '+compactGoalieTier(tiers.current.season.savePct):''}</td></tr>
      </tbody></table>
      {guidedGoalie?.name&&recommendation.combo.forwardLine&&recommendation.combo.ppUnit&&
       <div style={{textAlign:'center',marginTop:8,paddingTop:8,borderTop:'1px solid #304759'}}>
