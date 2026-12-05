@@ -5,17 +5,19 @@ const source=readFileSync(new URL('../src/renderer/src/KalshiNHL.tsx',import.met
 
 test('daily Kalshi sync never reclassifies existing wager categories',()=>{
  const start=source.indexOf("const sync=()=>startKalshiJob('daily'");
- const end=source.indexOf('const importAll=()=>',start);
+ const end=source.indexOf('const syncDetails=',start);
  assert.ok(start>=0&&end>start,'daily sync boundaries present');
  const sync=source.slice(start,end);
  assert.doesNotMatch(sync,/classifyExistingKalshiBet|repaired\s*\+\+|\.category\s*=|\.\.\.b\s*,\s*category\b/);
- assert.doesNotMatch(sync,/setBets\s*\(/,'scanning Kalshi should not mutate existing wager state');
 });
-test('import action appends eligible new Kalshi order IDs only',()=>{
- const start=source.indexOf('const importAll=()=>');
- assert.ok(start>=0,'import action exists');
- const action=source.slice(start,source.indexOf('return <div',start));
- assert.match(action,/const ids=new Set\(old\.map\(b=>String\(b\.id\)\)\)/);
- assert.match(action,/!ids\.has\(b\.id\)/);
+test('daily sync automatically appends only verified new Kalshi orders',()=>{
+ const verified=source.indexOf('const ready=verified.accepted');
+ const save=source.indexOf('setBets((old:any[])=>',verified);
+ assert.ok(verified>=0&&save>verified);
+ const action=source.slice(verified,source.indexOf('const syncDetails=',save));
+ assert.match(action,/assertSaveReady\(\)/);
+ assert.match(action,/reconcileAlreadyLoggedKalshi\(ready\.filter\(c=>!ids\.has\(c\.id\)\),existing\)/);
+ assert.match(action,/const additions=available\(old\)\.map\(c=>c\.bet\)/);
  assert.match(action,/\[\.\.\.old,\.\.\.additions\]/);
+ assert.doesNotMatch(action,/Import All|preview:/);
 });

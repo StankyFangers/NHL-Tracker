@@ -1,8 +1,8 @@
-import {useKalshiJob,startKalshiJob,cancelKalshiJob,dismissKalshiPreview,setKalshiJobStatus} from './kalshiSyncJobs'
+import {useKalshiJob,startKalshiJob,cancelKalshiJob} from './kalshiSyncJobs'
 import {KalshiHistoricalImporter} from './KalshiHistoricalImporter'
 import {addKalshiFlags,clearKalshiFlags} from './KalshiSyncReview'
 import {prepareKalshiImports,reconcileAlreadyLoggedKalshi,verifyKalshiIdentity,type KalshiFill,type Candidate} from './kalshiImport'
-import {useEffect,useState,type CSSProperties} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 type Row={id:string;fillId:string;orderId:string;date:string;ticker:string;title:string;side:string;action:string;count:string;price:string;fee:string;isNhl:boolean;review:string;detectedSport:string;legs:{ticker:string;side:string;title:string;resolved:boolean;source:string;nhlTicker:boolean}[]}
 type Result={totalFills:number;nhl:Row[];unknown:Row[];unclassified:number;pages:number;complete:boolean;marketLookups:number;legLookups:number;unresolved:number;distinctNhlOrders:number;combos:number;categoryCounts:{unresolved:number;mixed:number;otherSports:number};comboTickerFallbacks:number;mixedLegs:number;unresolvedCombos:number;otherCombos:number;notice:string}
 type API={kalshiSettings:()=>Promise<{configured:boolean;keyId?:string;error?:string}>;kalshiChoosePem:()=>Promise<{cancelled:boolean;path:string}>;kalshiSave:(id:string,p:string)=>Promise<unknown>;kalshiDisconnect:()=>Promise<unknown>;kalshiCheck:()=>Promise<unknown>;kalshiHistory:(date:string)=>Promise<Result>;kalshiSyncPreview:()=>Promise<Result>;kalshiSyncToday:(date:string)=>Promise<Result>}
@@ -10,6 +10,25 @@ const api=()=> (window as any).nhlTracker as API
 const wrapper:CSSProperties={border:'1px solid #28685a',borderRadius:12,background:'#0c1c25',padding:16,color:'#e5f4f7',margin:'12px auto',maxWidth:1200}
 const button:CSSProperties={background:'#096d55',color:'#fff',border:'1px solid #23aa87',borderRadius:7,padding:'9px 14px',fontWeight:700,cursor:'pointer'}
 const input:CSSProperties={background:'#101f2b',border:'1px solid #385566',borderRadius:6,padding:9,color:'#fff',minWidth:250}
+function KalshiToolbarDialog({label,onClose,children}:{label:string;onClose:()=>void;children:ReactNode}){
+ const ref=useRef<HTMLDialogElement>(null)
+ useLayoutEffect(()=>{
+  const dialog=ref.current
+  if(!dialog)return
+  dialog.showModal()
+  return ()=>dialog.close()
+ },[])
+ return <dialog ref={ref} aria-labelledby="kalshi-toolbar-dialog-title"
+  onCancel={event=>{event.preventDefault();onClose()}}
+  style={{...wrapper,boxSizing:'border-box',margin:'auto',width:'min(960px, calc(100vw - 32px))',maxHeight:'calc(100dvh - 32px)',overflowY:'auto',colorScheme:'dark',boxShadow:'0 12px 48px #000b'}}>
+  <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}>
+   <h2 id="kalshi-toolbar-dialog-title" style={{margin:0,fontSize:18}}>{label}</h2>
+   <button type="button" style={{...button,background:'#193644',borderColor:'#446272'}} onClick={onClose}>Close</button>
+  </header>
+  {children}
+ </dialog>
+}
+const isRoutineSkip=(reason:string)=>/Already imported|Already recorded as a matching|Not a YES-side purchase/i.test(reason)
 const successNoticeModeKey='kalshi:successNoticeMode'
 const successNoticeSecondsKey='kalshi:successNoticeSeconds'
 const importNoticeModeKey='kalshi:importNoticeMode'
@@ -86,15 +105,30 @@ export function KalshiNHLSettings({mode='settings',bets=[],setBets,unitSize=1,ca
  {mode==='settings'&&msg&&<p role="status" style={{padding:10,background:'#173441',borderRadius:6}}>{msg}</p>}
  {mode==='history'&&<KalshiHistoricalImporter bets={bets} setBets={setBets} unitSize={unitSize} canSave={canSave}/>}</section>
 }
-export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo,games,canSave,toolbar=false}:{date:string;selectedSlate:string;bets:any[];setBets:any;unitSize:number;slateDfo:Record<string,any>;games:any[];canSave:boolean;toolbar?:boolean}){
- const [toolbarPanel,setToolbarPanel]=useState<'history'|'review'|null>(null)
+export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo,games,canSave,owner,toolbar=false}:{date:string;selectedSlate:string;bets:any[];setBets:any;unitSize:number;slateDfo:Record<string,any>;games:any[];canSave:boolean;owner:string;toolbar?:boolean}){
+ const [toolbarPanel,setToolbarPanel]=useState<'history'|'review'|'issues'|null>(null)
  const job=useKalshiJob('daily')
- const {busy,preview,skipDetails}=job as typeof job & {preview:{date:string;items:Candidate[];skipped:number;orders:number}|null;skipDetails:{id:string;reason:string;description:string}[]}
+ const {busy,skipDetails}=job
+ const [lastSyncOwner,setLastSyncOwner]=useState('')
+ const latest=useRef({owner,canSave,date,selectedSlate,bets,mounted:false})
+ useLayoutEffect(()=>{
+  latest.current={owner,canSave,date,selectedSlate,bets,mounted:true}
+  return ()=>{latest.current.mounted=false}
+ },[owner,canSave,date,selectedSlate,bets])
+ const batch=job.lastDailyBatch?.owner===owner?job.lastDailyBatch:null
+ const issues=lastSyncOwner===owner?skipDetails.filter(x=>!isRoutineSkip(x.reason)):[]
  const msg=job.msg
  const showSuccess=useKalshiNotice(toolbar&&job.phase==='done',job.finishedAt,successNoticeModeKey,successNoticeSecondsKey)
- const showImportCount=useKalshiNotice(toolbar&&!busy&&job.phase==='done',job.lastImportAt,importNoticeModeKey,importNoticeSecondsKey)
+ const showImportCount=useKalshiNotice(toolbar&&!!batch&&!busy&&job.phase==='done',job.lastImportAt,importNoticeModeKey,importNoticeSecondsKey)
  const timestamp=job.finishedAt===null?'':new Date(job.finishedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})
  const sync=()=>startKalshiJob('daily',async ctx=>{
+   setLastSyncOwner(owner)
+   const assertSaveReady=()=>{
+    ctx.assertActive()
+    const active=latest.current
+    if(!active.mounted||active.owner!==owner||!active.canSave||active.date!==date||active.selectedSlate!==date)
+     throw Error('Account or slate changed. Return to today’s slate and run Sync Kalshi again.')
+   }
 
    const easternParts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
    const today=(k:string)=>easternParts.find(p=>p.type===k)?.value||''
@@ -140,7 +174,6 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
    const {candidates,skipped,totalGroups}=prepareKalshiImports(todayFills,bets,slateDfo,games,unitSize,[],date,rosterPlayers)
    const verified=await verifyKalshiIdentity(candidates,roster)
    ctx.assertActive()
-   ctx.assertActive()
    // IMPORTANT: Existing wagers are immutable during a daily Kalshi import.
    // Live DFO lineups can change or become unavailable after puck drop, so
    // reclassifying an already-saved OTHER bet on the next sync can turn it into
@@ -159,6 +192,7 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
     const source=orderById.get(item.id)
     return {id:item.id,reason:item.reason,description:source?.title||source?.ticker||item.id}
    })
+   assertSaveReady()
    ctx.update({skipDetails:diagnosis})
 
    // Persist actionable import failures for Settings > Kalshi Sync > Sync Review.
@@ -169,7 +203,7 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
     if(f.orderId&&f.ticker)source.set('KALSHI-'+f.orderId+'|'+f.ticker,f)
    }
    clearKalshiFlags(skipped.filter(x=>/Already imported|Already recorded as a matching Kalshi bet/i.test(x.reason)).map(x=>x.id))
-   const flags=[...skipped,...verified.rejected].filter(x=>!/Already imported|Already recorded as a matching Kalshi bet|Not a YES-side purchase/i.test(x.reason)).map(x=>{
+   const flags=[...skipped,...verified.rejected].filter(x=>!isRoutineSkip(x.reason)).map(x=>{
     const f=source.get(x.id)
     return {id:x.id,date:f?.date||date,ticker:f?.ticker||'',description:f?.title||'',reason:x.reason}
    })
@@ -178,29 +212,31 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
    if(!ready.length){
     const already=skipped.filter(x=>/Already imported|Already recorded as a matching manually logged Kalshi bet/.test(x.reason)).length
     const reasons=[...new Map(diagnosis.filter(x=>!/^Already (imported|recorded)/.test(x.reason)).map(x=>[x.reason,true])).keys()]
-    ctx.update({msg:'No new wagers · '+totalGroups+' Kalshi orders scanned · '+already+' exact duplicates · '+(skippedCount-already)+' skipped for other reasons. '+(reasons.length?'See individual reasons below.':'')})
+    ctx.update({msg:'No new wagers · '+totalGroups+' Kalshi orders scanned · '+already+' exact duplicates · '+(skippedCount-already)+' skipped for other reasons. '+(reasons.length?'Open Review Issues for details.':'')})
 
     return
    }
-   ctx.update({preview:{date,items:ready,skipped:skippedCount,orders:totalGroups}})
-   ctx.update({msg:ready.length+' new Kalshi wager'+(ready.length===1?'':'s')+' found. Review the batch below, then choose Import All.'})
-  ctx.assertActive()
+   assertSaveReady()
+   const available=(existing:any[])=>{
+    const ids=new Set(existing.map(b=>String(b.id)))
+    return reconcileAlreadyLoggedKalshi(ready.filter(c=>!ids.has(c.id)),existing).available
+   }
+   const items=available(latest.current.bets)
+   if(!items.length){
+    ctx.update({msg:'No new wagers. All verified wagers are already in the tracker.'})
+    return
+   }
+   setBets((old:any[])=>{
+    const additions=available(old).map(c=>c.bet)
+    return additions.length?[...old,...additions]:old
+   })
+   clearKalshiFlags(items.map(c=>c.id))
+   const names=items.map(c=>c.legs.map(l=>l.player+' '+l.qty+'+ '+l.stat).join(' + '))
+   ctx.update({
+    lastDailyBatch:{owner,items},lastImports:names,lastImportAt:Date.now(),
+    msg:items.length+' wager'+(items.length===1?'':'s')+' added to Bet Tracker as pending · '+skippedCount+' skipped or already logged.'
+   })
  }, {notify: !toolbar})
- const importAll=()=>{
-  if(!preview||busy)return
-  if(!canSave||preview.date!==date){dismissKalshiPreview('daily','Account or date changed. Run Sync Kalshi Bets again.');return}
-  const newBets=preview.items.map(c=>c.bet)
-  // Keep the same ID and manually-entered-wager checks in the final React state update.
-  setBets((old:any[])=>{
-   const ids=new Set(old.map(b=>String(b.id)))
-   const eligible=reconcileAlreadyLoggedKalshi(preview.items,old).available
-   const allowed=new Set(eligible.map(c=>c.id))
-   const additions=newBets.filter(b=>allowed.has(b.id)&&!ids.has(b.id))
-   return additions.length?[...old,...additions]:old
-  })
-  clearKalshiFlags(preview.items.map(c=>c.id))
-  setKalshiJobStatus('daily','Import submitted · '+newBets.length+' eligible Kalshi wager'+(newBets.length===1?'':'s')+' · '+preview.skipped+' skipped or already logged. Check Bet Tracker and cloud save status. Imported wagers begin PENDING.',null,preview.items.map(c=>c.legs.map(l=>l.player+' '+l.qty+'+ '+l.stat).join(' + ')))
- }
  const syncDetails=<>
   {!toolbar&&<button style={button} disabled={busy||!canSave} onClick={sync}>{busy?'↻ Syncing Today’s Kalshi Bets…':'↻ Sync Today’s Kalshi Bets'}</button>}
   {busy&&<button style={{...button,background:'#6a3441',marginLeft:10}} onClick={cancelKalshiJob}>Cancel Running Sync</button>}
@@ -215,29 +251,21 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
    </div>)}
    </div>
   </details>}
-  {preview&&<section aria-label="Kalshi import preview" style={{...wrapper,maxWidth:1050,textAlign:'left',marginTop:12}}>
-   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-    <strong style={{fontSize:16}}>Review Kalshi Imports · {preview.items.length} new wager{preview.items.length===1?'':'s'}</strong>
-    <span style={{fontSize:12,color:'#afc9d6'}}>{preview.orders} orders reviewed · {preview.skipped} safely skipped</span>
-   </div>
-   <div style={{maxHeight:320,overflowY:'auto',overscrollBehavior:'contain',margin:'12px 0',borderTop:'1px solid #294855'}}>
-    {preview.items.map(c=><div key={c.id} style={{borderBottom:'1px solid #294855',padding:'11px 4px',display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}>
-     <div><b>{c.legs.map(l=>l.player+' '+l.qty+'+ '+l.stat).join(' + ')}</b><div style={{color:'#9dbacb',fontSize:11,marginTop:4}}>{c.category} · {c.ticker}</div></div>
+  {batch&&<section aria-label="Last Kalshi import" style={{...wrapper,textAlign:'left'}}>
+   <strong>{batch.items.length} wager{batch.items.length===1?'':'s'} · {new Date(job.lastImportAt!).toLocaleString()}</strong>
+   <div style={{maxHeight:'min(420px, 55dvh)',overflowY:'auto',overscrollBehavior:'contain',marginTop:12}}>
+    {batch.items.map(c=><div key={c.id} style={{borderTop:'1px solid #294855',padding:'11px 4px',display:'flex',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}>
+     <div style={{overflowWrap:'anywhere'}}><b>{c.legs.map(l=>l.player+' '+l.qty+'+ '+l.stat).join(' + ')}</b><div style={{color:'#9dbacb',fontSize:11,marginTop:4}}>{c.category} · {c.ticker}</div></div>
      <div style={{fontWeight:700,whiteSpace:'nowrap'}}>${c.risk.toFixed(2)} · {c.units.toFixed(2)}u · {c.odds>=0?'+':''}{c.odds}</div>
     </div>)}
-   </div>
-   <p style={{fontSize:12,color:'#e8bc83'}}>Only fully verified YES purchases are included. All imported wagers begin pending; Kalshi settlement reconciliation is not enabled yet.</p>
-   <div style={{display:'flex',gap:10,justifyContent:'flex-end',flexWrap:'wrap'}}>
-    <button style={{...button,background:'#193644',borderColor:'#446272'}} onClick={()=>dismissKalshiPreview('daily','Import dismissed. No wagers changed.')}>Cancel</button>
-    <button style={button} disabled={!canSave} onClick={importAll}>Import All {preview.items.length} Wager{preview.items.length===1?'':'s'}</button>
    </div>
   </section>}
  </>
  if(!toolbar)return <div style={{padding:'8px 16px',textAlign:'center'}}>{syncDetails}</div>
- const failed=job.phase==='error'
- const needsReview=job.phase==='done'&&!!preview
+ const failed=job.phase==='error'&&lastSyncOwner===owner
  const showHistory=failed&&toolbarPanel==='history'
- const showReview=needsReview&&toolbarPanel==='review'
+ const showReview=!!batch&&toolbarPanel==='review'
+ const showIssues=issues.length>0&&toolbarPanel==='issues'
  const status=busy?'Syncing…':job.phase==='done'?'✓ Sync Successful':job.phase==='cancelled'?'Sync Cancelled':''
  const detailButton:CSSProperties={background:'transparent',border:0,padding:0,fontSize:11,fontWeight:700,cursor:'pointer',textDecoration:'underline',whiteSpace:'nowrap'}
  return <div style={{position:'relative',display:'flex',alignItems:'center',gap:8}}>
@@ -245,22 +273,28 @@ export function KalshiNHLSync({date,selectedSlate,bets,setBets,unitSize,slateDfo
   {showImportCount&&job.lastImports.length>0&&<span role="status" style={{fontSize:11,fontWeight:700,whiteSpace:'nowrap',color:'#75efb2'}}>
    {job.lastImports.length} {job.lastImports.length===1?'bet':'bets'} submitted
   </span>}
-  {failed&&<button type="button" style={{...detailButton,color:'#ff9eaa'}} aria-expanded={showHistory}
+  {failed&&<button type="button" style={{...detailButton,color:'#ff9eaa'}} aria-haspopup="dialog"
    onClick={()=>setToolbarPanel(showHistory?null:'history')}>Sync Error · {timestamp}</button>}
-  {needsReview&&<button type="button" style={{...detailButton,color:'#a5dfff'}} aria-expanded={showReview}
-   onClick={()=>setToolbarPanel(showReview?null:'review')}>Review Imports</button>}
+  {issues.length>0&&<button type="button" style={{...detailButton,color:'#efc28f'}} aria-haspopup="dialog"
+   onClick={()=>setToolbarPanel('issues')}>Review Issues · {issues.length}</button>}
+  {batch&&<button type="button" style={{...detailButton,color:'#a5dfff'}} aria-haspopup="dialog"
+   onClick={()=>setToolbarPanel('review')}>Last Import · {batch.items.length}</button>}
   <button type="button" className="kalshiToolbarSync"
    title={selectedSlate!==date?'Select today’s slate to sync Kalshi wagers':undefined}
-   disabled={!canSave||selectedSlate!==date||busy||needsReview}
+   disabled={!canSave||selectedSlate!==date||busy}
    onClick={()=>{setToolbarPanel(null);sync()}}>SYNC KALSHI</button>
-  {(showHistory||showReview)&&<div style={{...wrapper,position:'absolute',zIndex:100,right:0,top:'calc(100% + 8px)',width:'min(480px, 85vw)',maxHeight:'70vh',overflowY:'auto',background:'#101e29',boxShadow:'0 8px 24px #0009'}}>
-   <button type="button" onClick={()=>setToolbarPanel(null)} style={{float:'right'}} aria-label="Close Kalshi sync details">×</button>
+  {(showHistory||showReview||showIssues)&&<KalshiToolbarDialog label={showReview?'Last Kalshi Import':showIssues?'Kalshi Sync Issues':'Kalshi Sync Error'} onClose={()=>setToolbarPanel(null)}>
    {showHistory?<div style={{textAlign:'left',overflowWrap:'anywhere'}}>
     <strong>Latest Kalshi Sync{timestamp?' · '+timestamp:''}</strong>
     <p>{msg||'No sync results yet.'}</p>
-    {job.lastImports.length>0&&<><strong>Last batch submitted for import</strong>
+    {batch&&<><strong>Last batch submitted for import</strong>
      <ul>{job.lastImports.map((name,i)=><li key={i}>{name}</li>)}</ul></>}
+   </div>:showIssues?<div style={{textAlign:'left',overflowWrap:'anywhere'}}>
+    <p>These wagers were skipped. Open Settings → Kalshi Sync → Sync Review to work through flagged wagers.</p>
+    {issues.map((item,i)=><div key={item.id+'-'+i} style={{padding:'9px 0',borderTop:'1px solid #294855'}}>
+     <strong style={{color:'#efc28f'}}>{item.reason}</strong><div>{item.description}</div>
+    </div>)}
    </div>:syncDetails}
-  </div>}
+  </KalshiToolbarDialog>}
  </div>
 }

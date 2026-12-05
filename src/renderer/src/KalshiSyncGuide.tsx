@@ -38,7 +38,7 @@ export function KalshiSyncGuide(){
    <p>Tracker validates the credentials using a read-only Kalshi request and stores an encrypted copy on your Windows PC. The private key is not uploaded with your cloud wagers. You do not need to move the original file into the app's installation folder.</p>
   </section>
   <section style={section}><h3>Step 5 — Import your wagers</h3>
-   <ol><li><b>Today's wagers:</b> Open <b>Bet Entry</b>, select today's NHL slate and choose <b>Sync Kalshi Bets</b>. Review the matched wagers, then choose Import All.</li>
+   <ol><li><b>Today's wagers:</b> Open <b>Bet Entry</b>, select today's NHL slate and choose <b>Sync Kalshi Bets</b>. Verified wagers are added automatically. Use Last Import to review the batch or Review Issues to see flagged wagers.</li>
    <li><b>Older wagers:</b> Open <b>Settings → Kalshi Sync → Kalshi Sync Historical Backfill</b>. Select the original <b>purchase date</b> range, Scan Historical Bets, review, then Import All.</li>
    <li>Wait for the account's <b>Cloud saved</b> confirmation after importing. Exact Kalshi order IDs prevent importing the same order twice; already-imported wagers will be skipped.</li>
    <li>Check <b>Sync Review</b> for wagers that cannot be safely matched to an NHL game/player. Do not manually force an unmatched leg to another game.</li></ol>
